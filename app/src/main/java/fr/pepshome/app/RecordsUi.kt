@@ -37,7 +37,7 @@ fun RecordsUi(dao:HomeStore,home:Home,area:String) {
     val scope=rememberCoroutineScope()
     var problem by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
-    var active by rememberSaveable(area,home.id){mutableStateOf(if(area=="Entretien") "task" else sections.first().key)}
+    var active by rememberSaveable(area,home.id){mutableStateOf(when(area) { "Énergie" -> "meter"; "Inventaire" -> "asset"; "Entretien" -> "task"; else -> sections.first().key })}
     val section=sections.firstOrNull {it.key==active}?:sections.first()
     var editing by remember { mutableStateOf<Entry?>(null) }
     var baseline by remember {mutableIntStateOf(0)}
@@ -66,7 +66,7 @@ fun RecordsUi(dao:HomeStore,home:Home,area:String) {
             }+"\r\n")}
         }}.onFailure{problem="Écriture du fichier impossible."}
     }
-    Text(area,style=MaterialTheme.typography.headlineMedium,modifier=Modifier.semantics{heading()})
+
     if(area=="Accueil"){
         val amount=confirmedMonthly(rows,java.time.YearMonth.from(today))
         OutlinedCard(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp)){

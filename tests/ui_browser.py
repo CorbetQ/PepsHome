@@ -26,5 +26,18 @@ with sync_playwright() as pw:
  p.get_by_label('Joindre un fichier').set_input_files({'name':'test.pdf','mimeType':'application/pdf','buffer':b'%PDF-test'})
  p.get_by_role('button',name='Consulter la pièce jointe').wait_for();click('Consulter la pièce jointe');p.get_by_role('button',name='Exporter la version 1').wait_for()
  p.reload();click('Inventaire');p.get_by_role('heading',name='Fauteuil').wait_for();p.set_viewport_size({'width':1280,'height':900});click('Accueil');scan('desktop/accueil sombre')
+ p.emulate_media(reduced_motion='reduce')
+ for shortcut,area,section in [('Mes compteurs','Énergie','meter'),('Mes équipements','Inventaire','asset'),('Mon entretien','Entretien','task')]:
+  click_shortcut=p.get_by_role('button',name=shortcut)
+  click_shortcut.click()
+  assert p.get_by_role('combobox',name='Rubrique',exact=True).input_value()==section
+  assert p.get_by_role('navigation',name='Rubriques').locator('[aria-current]').inner_text()==area
+  assert p.locator('#detail').evaluate('e=>document.activeElement===e')
+  assert p.locator('.hero').evaluate('e=>getComputedStyle(e).animationName')=='none'
+  scan(area)
+  click('Accueil')
+ for width in [320,390,768,1280]:
+  p.set_viewport_size({'width':width,'height':844})
+  assert p.evaluate('document.documentElement.scrollWidth <= innerWidth'),width
  assert not errors,errors
  print('Parcours persistants et accessibilité automatisée OK.')

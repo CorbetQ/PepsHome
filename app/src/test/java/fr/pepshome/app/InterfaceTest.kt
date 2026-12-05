@@ -20,4 +20,19 @@ class InterfaceTest {
         ui.onNodeWithText("Rechercher une mise à jour").performScrollTo().assertHasClickAction()
         ui.onNodeWithText("Version installée · "+BuildConfig.VERSION_NAME).assertExists()
     }
+
+    @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+    @Test fun shortcutsOpenTheExpectedHousingSection() {
+        kotlinx.coroutines.runBlocking {
+            HomeDb.get(ui.activity).save(Home(name = "Maison test"))
+        }
+        ui.waitUntil(5_000) {
+            ui.onAllNodesWithText("Mes compteurs").fetchSemanticsNodes().isNotEmpty()
+        }
+        ui.onNodeWithText("Mes compteurs").performScrollTo().performClick()
+        ui.onNodeWithText("Compteurs ▾").assertExists()
+        ui.onNodeWithText("Accueil").performClick()
+        ui.onNodeWithText("Mes équipements").performScrollTo().performClick()
+        ui.onNodeWithText("Équipements ▾").assertExists()
+    }
 }

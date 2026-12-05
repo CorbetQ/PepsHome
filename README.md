@@ -4,7 +4,11 @@
 
 PepsHome réunit les dossiers des logements qu’on occupe, qu’on prépare ou qu’on quitte. Chaque logement conserve son inventaire, ses compteurs, ses documents et son planning. Le mode **Sur cet appareil** fonctionne dès le premier lancement.
 
-**[Installer PepsHome 0.2.0 pour Android](https://raw.githubusercontent.com/CorbetQ/PepsHome/v0.2.0/downloads/v0.2.0/PepsHome-0.2.0-debug.apk)** · [Empreintes et variante de distribution](downloads/v0.2.0)
+**[Installer PepsHome 0.3.0 pour Android](https://raw.githubusercontent.com/CorbetQ/PepsHome/v0.3.0/downloads/v0.3.0/PepsHome-0.3.0-debug.apk)** · [Empreintes et variante de distribution](downloads/v0.3.0)
+
+La version 0.3 adopte une couverture illustrée, des onglets colorés par rubrique et des accès directs aux compteurs, aux équipements et à l’entretien. Les libellés, les pictogrammes et l’état sélectionné accompagnent chaque couleur.
+
+[Accueil web sur mobile](artwork/accueil-mobile.png) · [Accueil web sur ordinateur](artwork/accueil-bureau.png)
 
 ## Prendre en main l’application
 
@@ -18,7 +22,7 @@ Dans **Accueil**, ajoutez un logement, indiquez son fuseau horaire et sa fin de 
 | Entretien | Programmer, reporter et valider les tâches récurrentes, distinguer intervention professionnelle et entretien courant. |
 | Plus | Classer les documents, préparer cartons et dépenses, dessiner des variantes de plan 2D et consulter les intégrations disponibles. |
 
-**Paramètres** permet de choisir le thème et l’accent. Sur Android, ouvrez **Mises à jour** pour rechercher une version, la télécharger et ouvrir l’installateur système. PepsHome vérifie le canal, la version, l’identifiant Android, l’empreinte SHA-256 et la signature installée. Les personnes utilisant la 0.1 doivent installer la 0.2 une fois depuis le lien ci-dessus. L’APK debug conserve l’identité Android de la distribution 0.1. La variante release requiert la clé privée du distributeur.
+**Paramètres** permet de choisir le thème et l’accent. Sur Android, ouvrez **Mises à jour** pour rechercher une version, la télécharger et ouvrir l’installateur système. PepsHome vérifie le canal, la version, l’identifiant Android, l’empreinte SHA-256 et la signature installée. Les personnes utilisant la 0.1 doivent installer la 0.3 une fois depuis le lien ci-dessus. L’APK debug conserve l’identité Android de la distribution 0.1. La variante release requiert la clé privée du distributeur.
 
 ## Exécuter localement
 

@@ -48,12 +48,18 @@ class HomeActivity : ComponentActivity() {
                 "Encre" -> Color(0xff374D86) to Color(0xffb6c6ff)
                 else -> Color(0xff00685c) to Color(0xff83dbc5)
             }
-            val scheme=if(dark) darkColorScheme(primary=colors.second,background=Color(0xff101e1c),surface=Color(0xff152421),
-                surfaceVariant=Color(0xff293a35),onSurface=Color(0xffeef4ed),onPrimary=Color(0xff15241f))
-                else lightColorScheme(primary=colors.first,onPrimary=Color.White,background=Color(0xfff7f6f0),
-                    surface=Color(0xfffcfbf6),surfaceVariant=Color(0xffe6eee6),onSurface=Color(0xff162e28),
-                    secondaryContainer=Color(0xffd5ecdf),onSecondaryContainer=Color(0xff143d31))
-            MaterialTheme(colorScheme=scheme) {
+            val scheme = if (dark) darkColorScheme(
+                primary=colors.second, onPrimary=Color(0xff231f28), background=Color(0xff201c25),
+                surface=Color(0xff2b2530), onSurface=Color(0xfffff2e7), surfaceVariant=Color(0xff413844),
+                onSurfaceVariant=Color(0xffe6d9db), secondaryContainer=Color(0xff563e4b),
+                onSecondaryContainer=Color(0xffffe6ce), outline=Color(0xffa5939d)
+            ) else lightColorScheme(
+                primary=colors.first, onPrimary=Color.White, background=Color(0xfffaf3e6),
+                surface=Color(0xfffffbf4), onSurface=plum, onBackground=plum,
+                surfaceVariant=Color(0xfff0e2d5), onSurfaceVariant=Color(0xff534650),
+                secondaryContainer=Color(0xfff8ceaf), onSecondaryContainer=plum, outline=Color(0xff897681)
+            )
+            AtelierTheme(scheme) {
                 Workspace(dao,intent.getStringExtra("home")) {
                     Preferences(theme,{theme=it;prefs.edit().putString("theme",it).apply()},
                         accent,{accent=it;prefs.edit().putString("accent",it).apply()})
@@ -137,21 +143,15 @@ private fun HomeScreen(dao: HomeStore, initialId: String?, preferences:@Composab
             finally { saving = false }
         }
     }
-    val destinations=listOf("Accueil","Énergie","Inventaire","Entretien","Plus")
-    val icons=listOf(R.drawable.nav_accueil,R.drawable.nav_energie,R.drawable.nav_inventaire,R.drawable.nav_entretien,R.drawable.nav_plus)
     var area by rememberSaveable {mutableStateOf("Accueil")}
     var settings by rememberSaveable {mutableStateOf(false)}
     BackHandler(enabled=settings || area!="Accueil"){ if(settings) settings=false else area="Accueil" }
     BoxWithConstraints(Modifier.fillMaxSize()) {
     val wide=maxWidth>=760.dp
     val change:(String)->Unit={area=it;settings=false}
-    Scaffold(bottomBar={if(!wide) NavigationBar {destinations.forEachIndexed{i,d->
-        NavigationBarItem(selected=area==d,onClick={change(d)},icon={Icon(painterResource(icons[i]),null)},label={Text(d)})
-    }}}) { inset ->
+    Scaffold(bottomBar={if(!wide) AtelierNavigation(area.takeUnless { settings },false,change)}) { inset ->
         Row(Modifier.fillMaxSize().padding(inset)){
-        if(wide) NavigationRail{destinations.forEachIndexed{i,d->
-            NavigationRailItem(selected=area==d,onClick={change(d)},icon={Icon(painterResource(icons[i]),null)},label={Text(d)})
-        }}
+        if(wide) AtelierNavigation(area.takeUnless { settings },true,change)
         key(area,settings){Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){
@@ -162,20 +162,18 @@ private fun HomeScreen(dao: HomeStore, initialId: String?, preferences:@Composab
                 TextButton(onClick={settings=!settings}){Text(if(settings) "Fermer" else "Paramètres")}
             }
             if(settings){ preferences();if(dao is AccountStore) AccountSettings(dao);return@Column }
-            if(area=="Accueil") Surface(color=Color(0xff164b41),contentColor=Color.White,shape=RoundedCornerShape(24.dp)){
-                Column(Modifier.fillMaxWidth().padding(20.dp)){
-                    Text("Mes logements",style=MaterialTheme.typography.headlineLarge,modifier=Modifier.semantics{heading()})
-                    Image(painterResource(R.drawable.maison),null,modifier=Modifier.fillMaxWidth().height(100.dp))
-                }
-            }
+            AtelierCover(area, home?.name)
             if (area=="Accueil" && BuildConfig.HOME_API.isNotEmpty()) {
                 TextButton(onClick = onAccount) { Text(if(dao is SharedHousing) "Revenir à mes logements" else if (dao is AccountStore) "Déconnexion" else "Connexion PepsGoal") }
                 if (dao is AccountStore) TextButton(onClick = { perform { dao.reload() } }) { Text("Actualiser") }
             }
             Text(if(dao is SharedHousing)"Foyer partagé" else if (dao is AccountStore) "Compte PepsGoal" else "Sur cet appareil", style = MaterialTheme.typography.labelMedium)
             if(dao !is SharedHousing && homes.any { it.archived }) TextButton(onClick={showArchived=!showArchived}) {Text(if(showArchived) "Masquer les logements archivés" else "Afficher les logements archivés")}
-            if (homes.isEmpty()) Text("Ajoutez votre premier logement pour organiser votre déménagement.")
-            if(dao !is SharedHousing) OutlinedButton(onClick = { dialog = "add" }) { Text("Ajouter un logement") }
+            if (homes.isEmpty()) {
+                Text("Votre premier logement", style=MaterialTheme.typography.headlineSmall)
+                Text("Créez son dossier pour y réunir vos pièces, vos compteurs et vos rendez-vous.")
+            }
+            if(dao !is SharedHousing && (area=="Accueil" || homes.isEmpty())) Button(onClick = { dialog = "add" }) { Text("Ajouter un logement") }
             if (home != null) {
                 Box {
                     Button(onClick = { menu = true }) { Text(home.name + " ▾") }
@@ -188,7 +186,8 @@ private fun HomeScreen(dao: HomeStore, initialId: String?, preferences:@Composab
                     key(home.id,area){RecordsUi(dao,home,area)}
                     return@Column
                 }
-                ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                AtelierShortcuts(change)
+                OutlinedCard(modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text("Fin de contrat", style = MaterialTheme.typography.titleMedium)
                         Text(home.contractEnd?.let { LocalDate.parse(it).format(frenchDay) } ?: "Date à définir")
