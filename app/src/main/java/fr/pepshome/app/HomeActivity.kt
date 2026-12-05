@@ -20,6 +20,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Alignment
+import androidx.activity.compose.BackHandler
 import kotlinx.coroutines.launch
 import java.time.*
 import java.time.format.DateTimeFormatter
@@ -34,25 +39,52 @@ class HomeActivity : ComponentActivity() {
         enableEdgeToEdge()
         val dao = HomeDb.get(this)
         setContent {
-            val scheme = if (isSystemInDarkTheme()) darkColorScheme(primary = Color(0xff70decc))
-                else lightColorScheme(primary = Color(0xff006b65), background = Color(0xfff4f8f6))
-            MaterialTheme(colorScheme = scheme) { Workspace(dao, intent.getStringExtra("home")) }
+            val prefs=remember { getSharedPreferences("appearance",MODE_PRIVATE) }
+            var theme by remember { mutableStateOf(prefs.getString("theme","Système") ?: "Système") }
+            var accent by remember { mutableStateOf(prefs.getString("accent","Lagune") ?: "Lagune") }
+            val dark=theme=="Sombre" || (theme=="Système" && isSystemInDarkTheme())
+            val colors=when(accent) {
+                "Terre cuite" -> Color(0xff963F29) to Color(0xffffb49d)
+                "Encre" -> Color(0xff374D86) to Color(0xffb6c6ff)
+                else -> Color(0xff00685c) to Color(0xff83dbc5)
+            }
+            val scheme=if(dark) darkColorScheme(primary=colors.second,background=Color(0xff101e1c),surface=Color(0xff152421),
+                surfaceVariant=Color(0xff293a35),onSurface=Color(0xffeef4ed),onPrimary=Color(0xff15241f))
+                else lightColorScheme(primary=colors.first,onPrimary=Color.White,background=Color(0xfff7f6f0),
+                    surface=Color(0xfffcfbf6),surfaceVariant=Color(0xffe6eee6),onSurface=Color(0xff162e28),
+                    secondaryContainer=Color(0xffd5ecdf),onSecondaryContainer=Color(0xff143d31))
+            MaterialTheme(colorScheme=scheme) {
+                Workspace(dao,intent.getStringExtra("home")) {
+                    Preferences(theme,{theme=it;prefs.edit().putString("theme",it).apply()},
+                        accent,{accent=it;prefs.edit().putString("accent",it).apply()})
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun Workspace(local: HomeDao, initialId: String?) {
+private fun Workspace(local: HomeDao, initialId: String?, preferences:@Composable ()->Unit) {
     var account by remember { mutableStateOf<AccountStore?>(null) }
+    var shared by remember{mutableStateOf<SharedHousing?>(null)}
+    var sso by remember {mutableStateOf(false)}
     var login by remember { mutableStateOf(false) }
     var username by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var error by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    key(account) {
-        HomeScreen(account ?: local, initialId, onAccount = {
-            if (account == null) { login = true; error = "" }
+    val context=LocalContext.current
+    LaunchedEffect(Unit){
+        if(BuildConfig.HOME_API.isNotEmpty())try{account=AccountStore.restore(context);account?.let{HomeSync.enqueue(context,it.accountId)}}catch(e:Exception){error="Session indisponible. Reconnectez-vous."}
+    }
+    key(account,shared) {
+        HomeScreen(shared ?: account ?: local, initialId, {preferences();account?.let{SharedInvitations(it){s->shared=s}}}, onAccount = {
+            if(shared!=null){shared=null}
+            else if (account == null) scope.launch {
+                try{val caps=AccountStore.capabilities();if(caps.optInt("schemaVersion")==1){sso=caps.optBoolean("sso");login=true;error=""}else error="Le service PepsHome n’est pas encore activé sur cette plateforme."}
+                catch(e:Exception){error="Plateforme indisponible. Le mode local reste accessible."}
+            }
             else scope.launch {
                 try { account?.logout(); account = null } catch (e: Exception) { error = e.localizedMessage.orEmpty() }
             }
@@ -60,6 +92,7 @@ private fun Workspace(local: HomeDao, initialId: String?) {
     }
     if (login) AlertDialog(onDismissRequest = { if (!busy) { login = false; password = ""; error = "" } },
         title = { Text("Compte PepsGoal") }, text = { Column {
+            if(sso) OidcSignIn({store->account=store;login=false;password="";error=""},{error=it})
             OutlinedTextField(username, { username = it }, singleLine = true, label = { Text("Identifiant") })
             OutlinedTextField(password, { password = it }, singleLine = true, label = { Text("Mot de passe") },
                 visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation())
@@ -67,7 +100,7 @@ private fun Workspace(local: HomeDao, initialId: String?) {
         } }, confirmButton = { TextButton(enabled = !busy && username.isNotBlank() && password.isNotEmpty(), onClick = {
             busy = true
             scope.launch {
-                try { val store = AccountStore(); store.login(username.trim(),password); account = store
+                try { account = AccountStore.connect(context,username.trim(),password)
                     login = false; password = ""; error = ""
                 } catch (e: Exception) { error = e.localizedMessage ?: "Connexion impossible." }
                 finally { busy = false }
@@ -80,13 +113,16 @@ private fun Workspace(local: HomeDao, initialId: String?) {
 }
 
 @Composable
-private fun HomeScreen(dao: HomeStore, initialId: String?, onAccount: () -> Unit) {
-    val homes by dao.homes().collectAsState(emptyList())
-    val visits by dao.inspections().collectAsState(emptyList())
+private fun HomeScreen(dao: HomeStore, initialId: String?, preferences:@Composable ()->Unit, onAccount: () -> Unit) {
+    val homes by remember(dao){dao.homes()}.collectAsState(emptyList())
+    val visits by remember(dao){dao.inspections()}.collectAsState(emptyList())
     var selected by rememberSaveable { mutableStateOf(initialId) }
-    val home = homes.find { it.id == selected } ?: homes.firstOrNull()
+    var showArchived by rememberSaveable { mutableStateOf(false) }
+    val visible = homes.filter { showArchived || !it.archived || dao is SharedHousing }
+    val home = visible.find { it.id == selected } ?: visible.firstOrNull()
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    val readOnly=dao is SharedHousing && dao.role=="reader"
     var dialog by rememberSaveable { mutableStateOf("") }
     var visitId by rememberSaveable { mutableStateOf("") }
     val visit = visits.find { it.id == visitId }
@@ -101,31 +137,62 @@ private fun HomeScreen(dao: HomeStore, initialId: String?, onAccount: () -> Unit
             finally { saving = false }
         }
     }
-    Scaffold { inset ->
-        Column(Modifier.padding(inset).fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
+    val destinations=listOf("Accueil","Énergie","Inventaire","Entretien","Plus")
+    val icons=listOf(R.drawable.nav_accueil,R.drawable.nav_energie,R.drawable.nav_inventaire,R.drawable.nav_entretien,R.drawable.nav_plus)
+    var area by rememberSaveable {mutableStateOf("Accueil")}
+    var settings by rememberSaveable {mutableStateOf(false)}
+    BackHandler(enabled=settings || area!="Accueil"){ if(settings) settings=false else area="Accueil" }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+    val wide=maxWidth>=760.dp
+    val change:(String)->Unit={area=it;settings=false}
+    Scaffold(bottomBar={if(!wide) NavigationBar {destinations.forEachIndexed{i,d->
+        NavigationBarItem(selected=area==d,onClick={change(d)},icon={Icon(painterResource(icons[i]),null)},label={Text(d)})
+    }}}) { inset ->
+        Row(Modifier.fillMaxSize().padding(inset)){
+        if(wide) NavigationRail{destinations.forEachIndexed{i,d->
+            NavigationRailItem(selected=area==d,onClick={change(d)},icon={Icon(painterResource(icons[i]),null)},label={Text(d)})
+        }}
+        key(area,settings){Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Text("PepsHome", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-            Text("Mes logements", style = MaterialTheme.typography.headlineLarge)
-            if (BuildConfig.HOME_API.isNotEmpty()) {
-                TextButton(onClick = onAccount) { Text(if (dao is AccountStore) "Déconnexion" else "Connexion PepsGoal") }
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){
+                Row(verticalAlignment=Alignment.CenterVertically){
+                    Icon(painterResource(R.drawable.nav_accueil),null,tint=MaterialTheme.colorScheme.primary)
+                    Spacer(Modifier.width(8.dp));Text("PepsHome",style=MaterialTheme.typography.titleLarge)
+                }
+                TextButton(onClick={settings=!settings}){Text(if(settings) "Fermer" else "Paramètres")}
+            }
+            if(settings){ preferences();if(dao is AccountStore) AccountSettings(dao);return@Column }
+            if(area=="Accueil") Surface(color=Color(0xff164b41),contentColor=Color.White,shape=RoundedCornerShape(24.dp)){
+                Column(Modifier.fillMaxWidth().padding(20.dp)){
+                    Text("Mes logements",style=MaterialTheme.typography.headlineLarge,modifier=Modifier.semantics{heading()})
+                    Image(painterResource(R.drawable.maison),null,modifier=Modifier.fillMaxWidth().height(100.dp))
+                }
+            }
+            if (area=="Accueil" && BuildConfig.HOME_API.isNotEmpty()) {
+                TextButton(onClick = onAccount) { Text(if(dao is SharedHousing) "Revenir à mes logements" else if (dao is AccountStore) "Déconnexion" else "Connexion PepsGoal") }
                 if (dao is AccountStore) TextButton(onClick = { perform { dao.reload() } }) { Text("Actualiser") }
             }
-            Text(if (dao is AccountStore) "Compte PepsGoal" else "Sur cet appareil", style = MaterialTheme.typography.labelMedium)
-            if (home == null) Text("Ajoutez votre premier logement pour organiser votre déménagement.")
-            OutlinedButton(onClick = { dialog = "add" }) { Text("Ajouter un logement") }
+            Text(if(dao is SharedHousing)"Foyer partagé" else if (dao is AccountStore) "Compte PepsGoal" else "Sur cet appareil", style = MaterialTheme.typography.labelMedium)
+            if(dao !is SharedHousing && homes.any { it.archived }) TextButton(onClick={showArchived=!showArchived}) {Text(if(showArchived) "Masquer les logements archivés" else "Afficher les logements archivés")}
+            if (homes.isEmpty()) Text("Ajoutez votre premier logement pour organiser votre déménagement.")
+            if(dao !is SharedHousing) OutlinedButton(onClick = { dialog = "add" }) { Text("Ajouter un logement") }
             if (home != null) {
                 Box {
                     Button(onClick = { menu = true }) { Text(home.name + " ▾") }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                        homes.forEach { item -> DropdownMenuItem(text = { Text(item.name) },
+                        visible.forEach { item -> DropdownMenuItem(text = { Text(item.name + if(item.archived) " · Archivé" else "") },
                             onClick = { selected = item.id; menu = false }) }
                     }
+                }
+                if(area!="Accueil"){
+                    key(home.id,area){RecordsUi(dao,home,area)}
+                    return@Column
                 }
                 ElevatedCard(modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text("Fin de contrat", style = MaterialTheme.typography.titleMedium)
                         Text(home.contractEnd?.let { LocalDate.parse(it).format(frenchDay) } ?: "Date à définir")
-                        TextButton(onClick = { dialog = "edit" }) { Text("Modifier le logement") }
+                        if(!readOnly) TextButton(onClick = { dialog = "edit" }) { Text("Modifier le logement") }
                     }
                 }
                 Text("États des lieux de sortie", style = MaterialTheme.typography.headlineSmall)
@@ -133,7 +200,7 @@ private fun HomeScreen(dao: HomeStore, initialId: String?, onAccount: () -> Unit
                 val entries = visits.filter { it.homeId == home.id }
                 if (entries.isEmpty()) Text("Aucun rendez-vous prévu.")
                 entries.forEach { item ->
-                    OutlinedCard(onClick = { visitId = item.id; dialog = "visit" }, modifier = Modifier.fillMaxWidth()) {
+                    OutlinedCard(enabled=!readOnly,onClick = { visitId = item.id; dialog = "visit" }, modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(16.dp)) {
                             Text(Instant.ofEpochMilli(item.at).atZone(ZoneId.of(home.zone)).format(frenchTime),
                                 style = MaterialTheme.typography.titleMedium)
@@ -142,15 +209,18 @@ private fun HomeScreen(dao: HomeStore, initialId: String?, onAccount: () -> Unit
                         }
                     }
                 }
-                Button(onClick = { visitId = ""; dialog = "visit" }) { Text("Planifier un rendez-vous") }
+                if(!readOnly) Button(onClick = { visitId = ""; dialog = "visit" }) { Text("Planifier un rendez-vous") }
+                if(dao is AccountStore) HouseholdControls(dao,home)
+                key(home.id){RecordsUi(dao,home,"Accueil")}
             }
         }
     }
+    } } }
     val close = { dialog = "" }
     if (problem.isNotBlank()) AlertDialog(onDismissRequest = { problem = "" }, text = { Text(problem) },
         confirmButton = { TextButton(onClick = { problem = "" }) { Text("Fermer") } })
     when (dialog) {
-        "add", "edit" -> HomeEditor(if (dialog == "edit") home else null, close, onSave = {
+        "add", "edit" -> HomeEditor(if (dialog == "edit") home else null, dao !is SharedHousing, close, onSave = {
             perform { dao.save(it); selected = it.id; close() }
         }, onDelete = { dialog = "deleteHome" })
         "visit" -> if (home != null) VisitEditor(home, visit, dao is HomeDao, close, onSave = {
@@ -169,7 +239,7 @@ private fun HomeScreen(dao: HomeStore, initialId: String?, onAccount: () -> Unit
 }
 
 @Composable
-private fun DateField(label: String, date: String, onChange: (String) -> Unit) {
+internal fun DateField(label: String, date: String, onChange: (String) -> Unit) {
     val context = LocalContext.current
     OutlinedButton(onClick = {
         val d = date.takeIf { it.isNotEmpty() }?.let(LocalDate::parse) ?: LocalDate.now()
@@ -179,10 +249,11 @@ private fun DateField(label: String, date: String, onChange: (String) -> Unit) {
 }
 
 @Composable
-private fun HomeEditor(home: Home?, close: () -> Unit, onSave: (Home) -> Unit, onDelete: () -> Unit) {
+private fun HomeEditor(home: Home?, canDelete:Boolean, close: () -> Unit, onSave: (Home) -> Unit, onDelete: () -> Unit) {
     var name by rememberSaveable { mutableStateOf(home?.name.orEmpty()) }
     var end by rememberSaveable { mutableStateOf(home?.contractEnd.orEmpty()) }
     var zone by rememberSaveable { mutableStateOf(home?.zone ?: "Europe/Paris") }
+    var archived by rememberSaveable { mutableStateOf(home?.archived ?: false) }
     val valid = zone in ZoneId.getAvailableZoneIds()
     AlertDialog(onDismissRequest = close, title = { Text(if (home == null) "Nouveau logement" else "Modifier le logement") },
         text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -190,10 +261,11 @@ private fun HomeEditor(home: Home?, close: () -> Unit, onSave: (Home) -> Unit, o
             DateField("Fin de contrat", end) { end = it }
             if (end.isNotEmpty()) TextButton(onClick = { end = "" }) { Text("Retirer la date de fin") }
             OutlinedTextField(zone, { zone = it }, label = { Text("Fuseau horaire") }, singleLine = true, isError = !valid)
-            if (home != null) TextButton(onClick = onDelete) { Text("Supprimer le logement") }
+            if (home != null && canDelete) FilterChip(selected=archived,onClick={archived=!archived},label={Text("Logement archivé")})
+            if (home != null && canDelete) TextButton(onClick = onDelete) { Text("Supprimer le logement") }
         } },
         confirmButton = { TextButton(enabled = name.isNotBlank() && valid, onClick = {
-            onSave((home ?: Home(name = name.trim())).copy(name = name.trim(), contractEnd = end.ifEmpty { null }, zone = zone))
+            onSave((home ?: Home(name = name.trim())).copy(name = name.trim(), contractEnd = end.ifEmpty { null }, zone = zone, archived = archived))
         }) { Text("Enregistrer") } }, dismissButton = { TextButton(onClick = close) { Text("Annuler") } })
 }
 

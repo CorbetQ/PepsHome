@@ -1,21 +1,28 @@
 # PepsHome
 
-<img src="artwork/pepshome.png" alt="Icône de PepsHome" width="104">
+<img src="artwork/pepshome.png" alt="Icône turquoise de PepsHome" width="100">
 
-PepsHome accompagne un déménagement lorsque les périodes d’occupation de deux logements se chevauchent. Depuis **Mes logements**, ajoutez le logement de départ et celui d’arrivée, puis sélectionnez celui dont vous souhaitez gérer le planning.
+PepsHome réunit les dossiers des logements qu’on occupe, qu’on prépare ou qu’on quitte. Chaque logement conserve son inventaire, ses compteurs, ses documents et son planning. Le mode **Sur cet appareil** fonctionne dès le premier lancement.
 
-* Enregistrer, renommer et supprimer plusieurs logements.
-* Définir, modifier ou retirer la date civile de fin de contrat de chaque logement.
-* Planifier plusieurs états des lieux de sortie avec une date, une heure, des notes et le fuseau du logement. Les rendez-vous apparaissent par ordre chronologique.
-* Sur Android en mode local, demander un rappel environ une heure avant le rendez-vous. WorkManager tient compte des modifications et contrôle que le rendez-vous existe toujours. L’heure de remise dépend des restrictions d’énergie Android.
+**[Installer PepsHome 0.2.0 pour Android](https://raw.githubusercontent.com/CorbetQ/PepsHome/v0.2.0/downloads/v0.2.0/PepsHome-0.2.0-debug.apk)** · [Empreintes et variante de distribution](downloads/v0.2.0)
 
-[Télécharger l’APK Android installable, version 0.1.0](https://raw.githubusercontent.com/CorbetQ/PepsHome/v0.1.0/downloads/v0.1.0/PepsHome-0.1.0-debug.apk) · [Autres fichiers et empreintes SHA-256](downloads/v0.1.0)
+## Prendre en main l’application
 
-## Android
+Dans **Accueil**, ajoutez un logement, indiquez son fuseau horaire et sa fin de contrat. Planifiez les états des lieux de sortie avec leur date et leur heure. Ajoutez le logement d’arrivée pour préparer le déménagement. L’archivage conserve les dossiers consultables.
 
-Application native Kotlin, Jetpack Compose, Material 3 et Room. Android 8 ou ultérieur. Icône adaptative turquoise avec silhouette de maison, couche monochrome pour le lanceur à partir d’Android 13 et petite icône de notification à fond transparent. Les lanceurs compatibles appliquent leur masque et leur palette.
+| Destination | Ce que vous pouvez y faire |
+| --- | --- |
+| Accueil | Sélectionner un logement, renseigner sa description et ses pièces, organiser les états des lieux. |
+| Énergie | Saisir ou importer des relevés, suivre les remplacements de compteurs, enregistrer les tarifs et les factures, consulter les estimations. |
+| Inventaire | Classer les équipements, garanties, consommables et réparations. Exporter un inventaire d’assurance. |
+| Entretien | Programmer, reporter et valider les tâches récurrentes, distinguer intervention professionnelle et entretien courant. |
+| Plus | Classer les documents, préparer cartons et dépenses, dessiner des variantes de plan 2D et consulter les intégrations disponibles. |
 
-Avec un JDK 17 et les outils Android CLI, définir ANDROID_HOME puis lancer depuis la racine du dépôt :
+**Paramètres** permet de choisir le thème et l’accent. Sur Android, ouvrez **Mises à jour** pour rechercher une version, la télécharger et ouvrir l’installateur système. PepsHome vérifie le canal, la version, l’identifiant Android, l’empreinte SHA-256 et la signature installée. Les personnes utilisant la 0.1 doivent installer la 0.2 une fois depuis le lien ci-dessus. L’APK debug conserve l’identité Android de la distribution 0.1. La variante release requiert la clé privée du distributeur.
+
+## Exécuter localement
+
+Android 8 minimum, JDK 17, SDK 35. L’icône du lanceur possède une couche monochrome pour les thèmes Android 13+ et une variante de notification à fond transparent.
 
 ```sh
 sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools"
@@ -23,16 +30,8 @@ sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools"
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Le build debug est installable et utilise l’identifiant fr.pepshome.app.debug. La variante release utilise fr.pepshome.app et nécessite la clé de signature de distribution. Les données invitées sont enregistrées dans la base privée de l’application et sont supprimées à la désinstallation.
+Le web local démarre avec `python3 -m http.server 8767 --directory web`. Ouvrez http://localhost:8767. Le mode invité stocke les dossiers dans le navigateur ou dans la base privée Android. Un changement de compte conserve la séparation entre les dossiers invités et les dossiers personnels. Exportez les données à conserver avant de supprimer l’application ou les données du navigateur.
 
-La version autonome démarre en mode local. Pour une instance PepsGoal disposant du module Home, compiler avec `-Ppepshome.api=https://votre-serveur`. Le bouton Connexion PepsGoal ouvre alors l’espace du compte. Actualiser permet de récupérer les modifications d’un autre appareil. Les jetons restent en mémoire, la déconnexion révoque le jeton de renouvellement. Les modifications du compte nécessitent une connexion. Le contenu invité reste sur l’appareil.
+Pour connecter une instance de développement, configurez l’origine API dans `web/config.js` ou l’option Gradle `-Ppepshome.api=https://votre-instance`. Le serveur intégré doit être disponible. Les membres invités utilisent le mode connecté. Les versions concurrentes d’un dossier demandent une résolution explicite. Les photos et PDF sont limités à 4 Mio par fichier. Sur Android, l’OCR local propose un texte modifiable et traite la première page d’un PDF.
 
-## Web et serveur
-
-`python3 -m http.server 8767 --directory web` ouvre la version locale sur http://localhost:8767. Les données invitées sont propres au navigateur et à l’origine du site. Utiliser localhost ou HTTPS pour les API de stockage et de verrouillage entre onglets. Pour activer un backend dans cette version autonome, configurer apiOrigin dans web/config.js.
-
-Le dossier [platform](platform/README.md) fournit le correctif à appliquer sur la plateforme existante, la configuration, le contrat et la procédure de test. L’activation de l’intégration se fait côté serveur et côté client.
-
-## Périmètre de la version 0.1
-
-Cette première livraison couvre les logements et le planning de départ. Le partage de foyer, l’inventaire, l’énergie, l’entretien, les documents, les cartons, le tableau Peps Suite, le SSO OIDC et la synchronisation différée des écritures du compte restent à développer. Le client utilise l’authentification existante de PepsGoal pour les instances intégrées.
+[Architecture, intégration et limites](platform/README.md) · [Vérifications et confidentialité](platform/verification.md)
