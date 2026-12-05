@@ -9,6 +9,8 @@ PepsHome accompagne un déménagement lorsque les périodes d’occupation de de
 * Planifier plusieurs états des lieux de sortie avec une date, une heure, des notes et le fuseau du logement. Les rendez-vous apparaissent par ordre chronologique.
 * Sur Android en mode local, demander un rappel environ une heure avant le rendez-vous. WorkManager tient compte des modifications et contrôle que le rendez-vous existe toujours. L’heure de remise dépend des restrictions d’énergie Android.
 
+[Télécharger l’APK Android installable, version 0.1.0](https://raw.githubusercontent.com/CorbetQ/PepsHome/v0.1.0/downloads/v0.1.0/PepsHome-0.1.0-debug.apk) · [Autres fichiers et empreintes SHA-256](downloads/v0.1.0)
+
 ## Android
 
 Application native Kotlin, Jetpack Compose, Material 3 et Room. Android 8 ou ultérieur. Icône adaptative turquoise avec silhouette de maison, couche monochrome pour le lanceur à partir d’Android 13 et petite icône de notification à fond transparent. Les lanceurs compatibles appliquent leur masque et leur palette.
