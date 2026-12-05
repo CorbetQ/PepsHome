@@ -4,9 +4,15 @@
 
 PepsHome réunit les dossiers des logements qu’on occupe, qu’on prépare ou qu’on quitte. Chaque logement conserve son inventaire, ses compteurs, ses documents et son planning. Le mode **Sur cet appareil** fonctionne dès le premier lancement.
 
-**[Installer PepsHome 0.5.0 pour Android](https://raw.githubusercontent.com/CorbetQ/PepsHome/v0.5.0/downloads/v0.5.0/PepsHome-0.5.0-debug.apk)** · [Empreintes et variante de distribution](downloads/v0.5.0)
+**[Installer PepsHome 0.6.0 pour Android](https://raw.githubusercontent.com/CorbetQ/PepsHome/v0.6.0/downloads/v0.6.0/PepsHome-0.6.0-debug.apk)** · [Empreintes et variante de distribution](downloads/v0.6.0)
 
 Dans **Paramètres → Logement actif**, créez le logement d’arrivée ou revenez au logement de départ. Le dernier choix est mémorisé sur cet appareil.
+
+## Refonte ergonomique 0.6
+
+Le logement actif et la prochaine échéance ouvrent le carnet. Les listes donnent un aperçu de chaque fiche, puis un appui en révèle le détail. L’onglet **Dossiers** rassemble les documents, le déménagement et les plans.
+
+[Comparer les écrans avant et après (PDF)](artwork/refonte/comparatifs.pdf) · [Audit initial](docs/audit-ux.md) · [Étude de quatre applications](docs/recherche-ux.md) · [Design system](docs/design-system.md) · [Vérification finale](docs/verification-ux.md)
 
 ## Nouveautés de la version 0.5
 
@@ -14,7 +20,7 @@ Dans **Paramètres → Logement actif**, créez le logement d’arrivée ou reve
 | --- | --- |
 | Organiser sa journée | Calendrier par semaine ou par mois, prochaine action à ouvrir, création depuis une fiche et recherche dans plusieurs logements. |
 | Préparer un déménagement | Comparaison des logements, suivi des frais prévus, engagés et payés avec dépôt récupérable à part, étiquettes QR privées pour les cartons, suivi de la remise des clés. |
-| Faire l’état des lieux | Dans **Plus → Documents**, joignez les photos JPEG ou PNG. Dans **Comparatifs photo**, associez l’entrée et la sortie au même point de la pièce, notez les réserves et exportez le PDF. |
+| Faire l’état des lieux | Dans **Dossiers → Documents**, joignez les photos JPEG ou PNG. Dans **Comparatifs photo**, associez l’entrée et la sortie au même point de la pièce, notez les réserves et exportez le PDF. |
 | Retrouver les preuves | Carnet par pièce accessible depuis le plan, historique par équipement, vérification des preuves d’achat, photos et numéros de série manquants. |
 | Entretenir le logement | Attribution de tâches, enregistrement de leur réalisation et modèles saisonniers adaptés aux équipements. |
 | Comprendre l’énergie | Lecture locale d’une photo de compteur avec validation manuelle, décomposition de l’écart entre deux factures et suivi après dépassement du seuil de consommation. |
@@ -36,9 +42,9 @@ Dans **Accueil**, ajoutez un logement, indiquez son fuseau horaire et sa fin de 
 | Énergie | Saisir ou importer des relevés, suivre les remplacements de compteurs, enregistrer les tarifs et les factures, consulter les estimations. |
 | Inventaire | Classer les équipements, garanties, consommables et réparations. Exporter un inventaire d’assurance. |
 | Entretien | Programmer, reporter et valider les tâches récurrentes, distinguer intervention professionnelle et entretien courant. |
-| Plus | Classer les documents, préparer cartons et dépenses, dessiner des variantes de plan 2D et consulter les intégrations disponibles. |
+| Dossiers | Classer les documents, préparer cartons et dépenses, dessiner des variantes de plan 2D et consulter les intégrations disponibles. |
 
-**Paramètres** permet de choisir le thème et l’accent. Sur Android, ouvrez **Mises à jour** pour rechercher une version, la télécharger et ouvrir l’installateur système. PepsHome vérifie le canal, la version, l’identifiant Android, l’empreinte SHA-256 et la signature installée. Les personnes utilisant la 0.1 doivent installer la 0.4 une fois depuis le lien ci-dessus. L’APK debug conserve l’identité Android de la distribution 0.1. La variante release requiert la clé privée du distributeur.
+**Paramètres** permet de choisir le thème et l’accent. Sur Android, ouvrez **Mises à jour** pour rechercher une version, la télécharger et ouvrir l’installateur système. PepsHome vérifie le canal, la version, l’identifiant Android, l’empreinte SHA-256 et la signature installée. Les personnes utilisant la 0.1 doivent installer la version actuelle une fois depuis le lien ci-dessus. L’APK debug conserve l’identité Android de la distribution 0.1. La variante release requiert la clé privée du distributeur.
 
 ## Exécuter localement
 

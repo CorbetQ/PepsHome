@@ -1,5 +1,5 @@
 import os
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv('CHROMIUM'), args=['--no-sandbox'])
@@ -14,6 +14,7 @@ with sync_playwright() as pw:
         page.get_by_role('combobox', name='Changer de logement').get_by_role('option',name=name).wait_for(state='attached')
     select = page.get_by_role('combobox', name='Changer de logement')
     select.select_option(label='Logement de départ')
+    expect(select).to_be_focused()
     page.get_by_label('Lecture confort').check()
     page.reload()
     button('Paramètres').click()

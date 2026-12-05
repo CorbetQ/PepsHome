@@ -21,9 +21,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 
-internal val pageTint = staticCompositionLocalOf { Color(0xfff28473) }
-private val binding = RoundedCornerShape(topStart = 3.dp, topEnd = 14.dp, bottomEnd = 14.dp, bottomStart = 3.dp)
-private val cover = Color(0xfffff2d8)
+internal val pageTint = staticCompositionLocalOf { Color(0xfff3ab93) }
+private val binding = RoundedCornerShape(16.dp)
+private val cover = Color(0xfff7f5ef)
 private val confirmStyle = compositionLocalOf { false }
 
 @Composable
@@ -50,7 +50,7 @@ private fun ActionSurface(onClick: () -> Unit, enabled: Boolean, filled: Boolean
         else -> colors.primary
     }, border = BorderStroke(1.dp, if (enabled && filled) colors.primary else colors.outline)) {
         Row(Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 9.dp),
+            .sizeIn(minWidth=48.dp,minHeight=48.dp).padding(horizontal = 16.dp, vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically) {
             ProvideTextStyle(MaterialTheme.typography.labelLarge, content)
         }
@@ -64,7 +64,7 @@ internal fun AtelierLink(onClick: () -> Unit, enabled: Boolean = true, content: 
         return
     }
     Box(Modifier.clip(RoundedCornerShape(6.dp)).clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-        .heightIn(min = 48.dp).padding(horizontal = 8.dp, vertical = 8.dp), contentAlignment = Alignment.CenterStart) {
+        .sizeIn(minWidth=48.dp,minHeight=48.dp).padding(horizontal = 8.dp, vertical = 8.dp), contentAlignment = Alignment.CenterStart) {
         val color = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
         CompositionLocalProvider(LocalContentColor provides color) {
             ProvideTextStyle(MaterialTheme.typography.labelLarge.copy(textDecoration = TextDecoration.Underline), content)
@@ -76,9 +76,8 @@ internal fun AtelierLink(onClick: () -> Unit, enabled: Boolean = true, content: 
 internal fun AtelierPanel(modifier: Modifier = Modifier, enabled: Boolean = true, onClick: (() -> Unit)? = null,
                           content: @Composable () -> Unit) {
     Surface(modifier, shape = binding, color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)) {
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
         Column(if (onClick == null) Modifier else Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick)) {
-            Spacer(Modifier.size(width = 56.dp, height = 4.dp).background(pageTint.current))
             content()
         }
     }

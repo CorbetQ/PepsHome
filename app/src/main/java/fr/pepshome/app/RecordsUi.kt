@@ -36,6 +36,7 @@ fun RecordsUi(dao:HomeStore,home:Home,area:String,initial:Entry?=null) {
     val stream=remember(dao,home.id){dao.book(home.id)}
     val book by stream.collectAsState(null)
     val rows=remember(book){unpack(book?.records?:"[]")}
+    val namesById=remember(rows){rows.associate{it.id to it.name}}
     val scope=rememberCoroutineScope()
     var problem by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
@@ -61,7 +62,13 @@ fun RecordsUi(dao:HomeStore,home:Home,area:String,initial:Entry?=null) {
     fun open(item:Entry){baseline=book?.version?:0; editing=item;problem=""}
     val today=LocalDate.now(ZoneId.of(home.zone))
     val entries=rows.filter{it.kind==section.key}
-    val visible=entries.filter{pinned==null||it.id==pinned}.filter{e->e.data.values.any {it.contains(query,true)}}.sortedBy {it.name.lowercase()}
+    var uncovered by rememberSaveable(section.key){mutableStateOf(false)}
+    val visible=entries.filter{pinned==null || it.id==pinned}
+        .filter{!uncovered || gaps(it).isNotEmpty()}
+        .filter{entry->query.isBlank() || entry.data.values.any{value->
+            value.contains(query,true) || namesById[value]?.contains(query,true)==true
+        }}
+        .sortedBy {it.name.lowercase()}
     val output=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")){uri->
         if(uri!=null) runCatching {context.contentResolver.openOutputStream(uri)!!.bufferedWriter(Charsets.UTF_8).use { writer->
             writer.write("\uFEFF"+section.fields.joinToString(";"){csv(it.label)}+"\r\n")
@@ -81,33 +88,53 @@ fun RecordsUi(dao:HomeStore,home:Home,area:String,initial:Entry?=null) {
     }
     if(pinned!=null)AtelierLink(onClick={pinned=null}){Text("Afficher toute la rubrique")}
     var menu by remember{mutableStateOf(false)}
-    Box { AtelierOutline(onClick={menu=true}){ Text(section.label+" ▾") }
-        AtelierMenu(expanded=menu,onDismissRequest={menu=false}){sections.forEach {s->
-            AtelierOption(text={Text(s.label)},onClick={active=s.key;pinned=null;menu=false}) }} }
+    if(area=="Plus") {
+        val groups=listOf("Documents et état des lieux" to listOf("document","condition","handover"),
+            "Déménagement" to listOf("check","box","moveCost"), "Plans du logement" to listOf("layout","furniture"))
+        groups.forEach{(label,keys)->
+            Disclosure(label) {
+                for(kind in keys){
+                    val type=sections.first{it.key==kind}
+                    AtelierOutline(onClick={active=kind;pinned=null;query=""}){Text(type.label+if(active==kind)" · Sélectionné" else "")}
+                }
+            }
+        }
+        Text(section.label,style=MaterialTheme.typography.headlineSmall,modifier=Modifier.semantics{heading()})
+    } else Box { AtelierOutline(onClick={menu=true}){ Text(section.label+" ▾") }
+        AtelierMenu(expanded=menu,onDismissRequest={menu=false}){
+            sections.forEach{s->AtelierOption(text={Text(s.label)},onClick={active=s.key;pinned=null;menu=false})}
+        }
+    }
     if(dao is AccountStore) AtelierLink(onClick={scope.launch{try{refresh();problem=""}catch(e:Exception){problem=e.localizedMessage.orEmpty()}}}){Text("Actualiser le dossier")}
     if(!readonly && section.key!="completion" && (section.key!="profile" || entries.isEmpty())) AtelierButton(enabled=!busy && (dao !is AccountStore || book!=null),onClick={
         open(Entry(section.key,data=emptyMap())) }){Text("Ajouter · "+section.singular)}
-    if(area=="Plus") InterventionPack(dao,home,rows,definitions)
+
     if(section.key=="moveCost")movingBudget(rows).forEach{Text(it)}
     if(section.key=="box")ScanBox(home,rows){pinned=it.id;query=""}
-    if(section.key=="asset"){
-        var uncovered by remember { mutableStateOf(false) }
-        AtelierCheck("Équipements à couverture incomplète",uncovered){uncovered=it}
-        if(uncovered)rows.filter{it.kind=="asset" && gaps(it).isNotEmpty()}.forEach{r->
-            if(!readonly)AtelierLink(onClick={open(r)}){Text(r.name+" · "+gaps(r).values.joinToString())}else Text(r.name+" · "+gaps(r).values.joinToString())
-        }
-    }
-    if(area=="Plus" && dao is AccountStore)Connections(dao,home)
+
     if(!readonly && section.key=="reading") ImportReadings(rows,book?.version?:0,definitions,::write)
     if(entries.isNotEmpty()){
         AtelierField(query,{query=it},label={Text("Rechercher dans "+section.label.lowercase())},singleLine=true,modifier=Modifier.fillMaxWidth())
-        if(section.key=="asset") InsuranceExport(home,rows,visible,section.fields)
-        AtelierLink(onClick={output.launch("PepsHome-"+section.key+".csv")}){Text("Exporter en CSV")}
+
     }
-    if(visible.isEmpty()) AtelierNotice(if(entries.isEmpty()) "Aucune fiche pour ce logement." else "Aucun résultat.")
-    visible.forEach {r->
-        AtelierPanel(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){
-            Text(r.name,style=MaterialTheme.typography.titleLarge)
+    if(visible.isEmpty()) AtelierNotice(if(entries.isEmpty()) "Aucune fiche dans « "+section.label+" » pour ce logement." else "Aucune fiche ne correspond à cette recherche.")
+    visible.forEach {r-> key(r.id){
+        AtelierPanel(Modifier.fillMaxWidth()){Column(Modifier.padding(horizontal=16.dp)){
+            val summaryKeys=when(r.kind){
+                "bill","moveCost"->listOf("amount","day","stage")
+                "box"->listOf("destination","room","status")
+                "reading"->listOf("meter","value","day")
+                "task","check","handover"->listOf("day","status","assignee")
+                else->listOf("room","status","day","unit","category","state","brand","time")
+            }
+            val summary=summaryKeys.mapNotNull{field->
+                r.value(field).takeIf{it.isNotBlank()}?.let{value->when(field){
+                    "amount"->"$value €"
+                    "day"->runCatching{java.time.LocalDate.parse(value).format(java.time.format.DateTimeFormatter.ofPattern("d MMM uuuu",java.util.Locale.FRENCH))}.getOrDefault(value)
+                    else->namesById[value]?:value
+                }}
+            }.distinct().take(2).joinToString(" · ")
+            Disclosure(r.name, initiallyOpen=pinned==r.id, summary=summary) {
             section.fields.filter {it.key!="name" && r.value(it.key).isNotEmpty()}.forEach { f->
                 val value=r.value(f.key)
                 Text(f.label+" · "+if(f.type.startsWith("ref:")) rows.find{it.id==value}?.name.orEmpty() else value)
@@ -175,7 +202,17 @@ fun RecordsUi(dao:HomeStore,home:Home,area:String,initial:Entry?=null) {
             }
             if(!readonly) Row { if(r.kind!="completion") AtelierLink(onClick={open(r)}){Text("Modifier")}
                 AtelierDanger(onClick={removing=r;baseline=book?.version?:0}){Text("Supprimer")} }
+            }
         }}
+    }}
+    if(entries.isNotEmpty() || area=="Plus") Disclosure("Outils de la rubrique") {
+        if(section.key=="asset")AtelierCheck("Équipements à couverture incomplète",uncovered){uncovered=it}
+        if(section.key=="asset" && entries.isNotEmpty()) InsuranceExport(home,rows,visible,section.fields)
+        if(entries.isNotEmpty()) AtelierLink(onClick={output.launch("PepsHome-"+section.key+".csv")}){Text("Exporter en CSV")}
+        if(area=="Plus"){
+            InterventionPack(dao,home,rows,definitions)
+            if(dao is AccountStore)Connections(dao,home)
+        }
     }
     val current=editing
     if(current!=null) key(current.id){RecordEditor(definitions.first{it.key==current.kind},current,rows,busy,problem,readonly,::open,{problem="";editing=null}){replacement->
@@ -200,7 +237,10 @@ private fun RecordEditor(section:Section,item:Entry,rows:List<Entry>,busy:Boolea
                 Text("Dernier index · "+(prior?.value("value")?:"Aucun")+" · "+meter?.value("unit").orEmpty())
                 MeterPhoto{values["value"]=it}
             }
-            if(!readonly)section.fields.forEach{f->key(f.key){
+            val essential = section.fields.filter { it.required || item.value(it.key).isNotBlank() || it.key in setOf("room","meter","status","day") }
+            var showOptional by rememberSaveable(item.id){mutableStateOf(false)}
+            val shownFields=if(showOptional)section.fields else essential
+            if(!readonly)shownFields.forEach{f->key(f.key){
                 val label=f.label+if(f.required) " (requis)" else ""
                 val v=values[f.key].orEmpty()
                 when {
@@ -210,7 +250,7 @@ private fun RecordEditor(section:Section,item:Entry,rows:List<Entry>,busy:Boolea
                         var expanded by remember{mutableStateOf(false)}
                         Text(label,style=MaterialTheme.typography.labelLarge)
                         Box{AtelierOutline(onClick={expanded=true},enabled=opts.isNotEmpty()){
-                            Text(opts.find{it.first==v}?.second ?: if(opts.isEmpty()) "Créez d’abord la fiche associée" else "Choisir")
+                            Text(opts.find{it.first==v}?.second ?: if(opts.isEmpty()) "Fiche à créer · "+f.label else "Choisir")
                         };AtelierMenu(expanded,{expanded=false}){
                             if(!f.required) AtelierOption(text={Text("Aucun")},onClick={values.remove(f.key);expanded=false})
                             opts.forEach{(key,title)->AtelierOption(text={Text(title)},onClick={values[f.key]=key;expanded=false})}
@@ -221,6 +261,7 @@ private fun RecordEditor(section:Section,item:Entry,rows:List<Entry>,busy:Boolea
                         supportingText=if(f.type=="time") {{Text("Format 24 h · HH:mm")}} else null)
                 }
             }}
+            if(!readonly && essential.size<section.fields.size)AtelierOutline(onClick={showOptional=!showOptional}){Text(if(showOptional)"Masquer les champs complémentaires" else "Champs complémentaires ("+(section.fields.size-essential.size)+")")}
             if(problem.isNotBlank()) AtelierNotice(problem, error = true)
         }},confirmButton={if(readonly)AtelierLink(onClick=close){Text("Fermer")}else AtelierLink(enabled=!busy,onClick={save(item.copy(data=values.mapValues{it.value.trim()}.filterValues{it.isNotEmpty()}))}){Text("Enregistrer")}},
         dismissButton={AtelierLink(enabled=!busy,onClick=close){Text("Annuler")}})

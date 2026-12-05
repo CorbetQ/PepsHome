@@ -44,20 +44,20 @@ class HomeActivity : ComponentActivity() {
             val colors=when(accent) {
                 "Terre cuite" -> Color(0xff963F29) to Color(0xffffb49d)
                 "Encre" -> Color(0xff374D86) to Color(0xffb6c6ff)
-                else -> Color(0xff00685c) to Color(0xff83dbc5)
+                else -> Color(0xff184f41) to Color(0xffa9d7bb)
             }
             val scheme = if (dark) darkColorScheme(
-                primary=colors.second, onPrimary=Color(0xff231f28), background=Color(0xff201c25),
-                surface=Color(0xff2b2530), onSurface=Color(0xfffff2e7), surfaceVariant=Color(0xff413844),
-                onSurfaceVariant=Color(0xffe6d9db), error=Color(0xffffb3ac), onError=Color(0xff491b29),
+                primary=colors.second, onPrimary=Color(0xff231f28), background=Color(0xff15201d),
+                surface=Color(0xff1d2b26), onSurface=Color(0xfffff2e7), surfaceVariant=Color(0xff32463c),
+                onSurfaceVariant=Color(0xffccdad1), error=Color(0xffffb3ac), onError=Color(0xff491b29),
                 errorContainer=Color(0xff52303b), onErrorContainer=Color(0xffffdcd5), secondaryContainer=Color(0xff563e4b),
-                onSecondaryContainer=Color(0xffffe6ce), outline=Color(0xffa5939d)
+                onSecondaryContainer=Color(0xffffe6ce), outline=Color(0xff93a49a), outlineVariant=Color(0xff576b5e)
             ) else lightColorScheme(
-                primary=colors.first, onPrimary=Color.White, background=Color(0xfffaf3e6),
-                surface=Color(0xfffffbf4), onSurface=plum, onBackground=plum,
-                surfaceVariant=Color(0xfff0e2d5), onSurfaceVariant=Color(0xff534650),
+                primary=colors.first, onPrimary=Color.White, background=Color(0xfff7f5ef),
+                surface=Color(0xfffffefa), onSurface=plum, onBackground=plum,
+                surfaceVariant=Color(0xffdfede3), onSurfaceVariant=Color(0xff50635c),
                 error=Color(0xff872e41), onError=Color.White, errorContainer=Color(0xffffdcd5),
-                onErrorContainer=Color(0xff531e2d), secondaryContainer=Color(0xfff8ceaf), onSecondaryContainer=plum, outline=Color(0xff897681)
+                onErrorContainer=Color(0xff531e2d), secondaryContainer=Color(0xfff8ceaf), onSecondaryContainer=plum, outline=Color(0xff64776c), outlineVariant=Color(0xffc0cac2)
             )
             SideEffect {
                 androidx.core.view.WindowCompat.getInsetsController(window, window.decorView).apply {
@@ -68,11 +68,13 @@ class HomeActivity : ComponentActivity() {
             var comfort by remember { mutableStateOf(prefs.getBoolean("comfort",false)) }
             val density=androidx.compose.ui.platform.LocalDensity.current
             CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(density.density, density.fontScale * if(comfort) 1.18f else 1f)) {
-            AtelierTheme(if(comfort) scheme.copy(outline=scheme.onSurface) else scheme) {
+            AtelierTheme(if(comfort) scheme.copy(outline=scheme.onSurface, outlineVariant=scheme.onSurface) else scheme) {
                 Workspace(dao,intent.getStringExtra("home")) {
-                    AtelierCheck("Lecture confort",comfort){comfort=it;prefs.edit().putBoolean("comfort",it).apply()}
-                    Preferences(theme,{theme=it;prefs.edit().putString("theme",it).apply()},
-                        accent,{accent=it;prefs.edit().putString("accent",it).apply()})
+                    Disclosure("Apparence et lecture") {
+                        AtelierCheck("Lecture confort",comfort){comfort=it;prefs.edit().putBoolean("comfort",it).apply()}
+                        AppearanceOptions(theme,{theme=it;prefs.edit().putString("theme",it).apply()}, accent,{accent=it;prefs.edit().putString("accent",it).apply()})
+                    }
+                    Preferences()
                 }
             } }
         }
@@ -169,51 +171,68 @@ private fun HomeScreen(dao: HomeStore, initialId: String?, preferences:@Composab
     Scaffold(bottomBar={if(!wide) AtelierNavigation(area.takeUnless { settings },false,change)}) { inset ->
         Row(Modifier.fillMaxSize().padding(inset)){
         if(wide) AtelierNavigation(area.takeUnless { settings },true,change)
-        CompositionLocalProvider(pageTint provides atelierTint(if(settings) "Plus" else area)) { key(area,settings){Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){
-                Row(verticalAlignment=Alignment.CenterVertically){
-                    Icon(painterResource(R.drawable.nav_accueil),null,tint=MaterialTheme.colorScheme.primary)
-                    Spacer(Modifier.width(8.dp));Text("PepsHome",style=MaterialTheme.typography.titleLarge)
-                }
-                AtelierLink(onClick={settings=!settings}){Text(if(settings) "Fermer" else "Paramètres")}
-            }
-            if(settings){
-                HousingSettings(homes,home,{h->showArchived=h.archived;selected=h.id;focus=null},if(dao is SharedHousing)null else {{dialog="add"}})
-                if(dao is SharedHousing)AtelierOutline(onClick=onAccount){Text("Revenir à mes logements")}
-                if(dao is HomeDao)BackupTools(dao,home,homes){h->selected=h.id;showArchived=h.archived}
-                preferences();if(dao is AccountStore) AccountSettings(dao);return@Column }
-            AtelierCover(area, home?.name)
-            if (area=="Accueil" && BuildConfig.HOME_API.isNotEmpty()) {
-                AtelierLink(onClick = onAccount) { Text(if(dao is SharedHousing) "Revenir à mes logements" else if (dao is AccountStore) "Déconnexion" else "Connexion PepsGoal") }
-                if (dao is AccountStore) AtelierLink(onClick = { perform { dao.reload() } }) { Text("Actualiser") }
-            }
-            Text(if(dao is SharedHousing)"Foyer partagé" else if (dao is AccountStore) "Compte PepsGoal" else "Sur cet appareil", style = MaterialTheme.typography.labelMedium)
-            if(dao !is SharedHousing && homes.any { it.archived }) AtelierLink(onClick={showArchived=!showArchived}) {Text(if(showArchived) "Masquer les logements archivés" else "Afficher les logements archivés")}
-            if (homes.isEmpty()) {
-                Text("Votre premier logement", style=MaterialTheme.typography.headlineSmall)
-                Text("Créez son dossier pour y réunir vos pièces, vos compteurs et vos rendez-vous.")
-            }
-            if(dao !is SharedHousing && (area=="Accueil" || homes.isEmpty())) AtelierButton(onClick = { dialog = "add" }) { Text("Ajouter un logement") }
-            if (home != null) {
-                Box {
-                    AtelierButton(onClick = { menu = true }) { Text(home.name + " ▾") }
-                    AtelierMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                        visible.forEach { item -> AtelierOption(text = { Text(item.name + if(item.archived) " · Archivé" else "") },
-                            onClick = { selected = item.id; focus=null; menu = false }) }
+        CompositionLocalProvider(pageTint provides atelierTint(if(settings) "Plus" else area)) {
+            Column(Modifier.fillMaxSize(), horizontalAlignment=Alignment.CenterHorizontally) {
+                Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(horizontal=16.dp,vertical=4.dp),
+                    verticalAlignment=Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f)) {
+                        Row(Modifier.clickable(enabled=home!=null && !settings,role=Role.Button,onClick={menu=true})
+                            .heightIn(min=48.dp).padding(horizontal=4.dp),verticalAlignment=Alignment.CenterVertically){
+                            Box(Modifier.size(36.dp).background(Color(0xffdfede3),RoundedCornerShape(12.dp)),contentAlignment=Alignment.Center){
+                                Icon(painterResource(R.drawable.nav_accueil),null,tint=Color(0xff184f41))
+                            }
+                            Column(Modifier.weight(1f).padding(horizontal=8.dp)) {
+                                Text("PepsHome",style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
+                                if(home!=null)Text(home.name,style=MaterialTheme.typography.titleMedium,maxLines=2,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                            }
+                            if(home!=null && !settings)Text("⌄",Modifier.clearAndSetSemantics {})
+                        }
+                        AtelierMenu(expanded=menu,onDismissRequest={menu=false}){
+                            visible.forEach{item->AtelierOption(text={Text(item.name+if(item.archived)" · Archivé" else "")},onClick={selected=item.id;focus=null;menu=false})}
+                            AtelierOption(text={Text("Gérer les logements")},onClick={menu=false;settings=true})
+                        }
                     }
+                    AtelierLink(onClick={settings=!settings}){Text(if(settings)"Fermer" else "Paramètres")}
                 }
+                HorizontalDivider(color=MaterialTheme.colorScheme.outlineVariant)
+                key(area,settings,home?.id){
+                    Column(Modifier.widthIn(max=760.dp).fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=20.dp,vertical=16.dp),
+                        verticalArrangement=Arrangement.spacedBy(12.dp)) {
+            if(settings){
+                AtelierTitle("Paramètres")
+                HousingSettings(homes,home,{h->showArchived=h.archived;selected=h.id;focus=null},if(dao is SharedHousing)null else {{dialog="add"}})
+                preferences()
+                if(dao is HomeDao)Disclosure("Sauvegarde et données"){BackupTools(dao,home,homes){h->selected=h.id;showArchived=h.archived}}
+                if(BuildConfig.HOME_API.isNotEmpty())Disclosure("Compte et synchronisation"){
+                    Text(if(dao is SharedHousing)"Foyer partagé" else if(dao is AccountStore)"Compte PepsGoal" else "Sur cet appareil")
+                    AtelierLink(onClick=onAccount){Text(if(dao is SharedHousing)"Revenir à mes logements" else if(dao is AccountStore)"Déconnexion" else "Connexion PepsGoal")}
+                    if(dao is AccountStore)AccountSettings(dao)
+                }
+                return@Column
+            }
+            if(home==null){
+                AtelierTitle(if(homes.isEmpty())"Votre premier logement" else "Mes logements")
+                if(homes.isEmpty())Text("Créez son dossier pour y réunir vos pièces, vos compteurs et vos rendez-vous.")
+                if(dao !is SharedHousing)AtelierButton(onClick={dialog="add"}){Text("Ajouter un logement")}
+                if(homes.any{it.archived})AtelierLink(onClick={showArchived=true}){Text("Afficher les logements archivés")}
+            }
+            if (home != null) {
                 if(area!="Accueil"){
+                    AtelierTitle(if(area=="Plus")"Dossiers" else area)
                     key(home.id,area){RecordsUi(dao,home,area,focus)}
                     return@Column
                 }
-                HomeDesk(dao,home,visible,visits){target->
+                Text(LocalDate.now(ZoneId.of(home.zone)).format(DateTimeFormatter.ofPattern("EEEE d MMMM",Locale.FRENCH))
+                    .replaceFirstChar{it.titlecase(Locale.FRENCH)},style=MaterialTheme.typography.labelLarge,color=MaterialTheme.colorScheme.onSurfaceVariant)
+                AtelierTitle("Aujourd’hui")
+                HomeDesk(dao,home,visible,visits,if(readOnly)null else {{visitId="";dialog="visit"}}){target->
                     selected=target.home.id
-                    if(target.visit!=null && !readOnly){visitId=target.visit.id;dialog="visit"}
-                    else if(target.entry==null){if(!readOnly)dialog="edit"}
+                    if(target.visit!=null){visitId=target.visit.id;dialog=if(readOnly)"viewVisit" else "visit"}
+                    else if(target.entry==null){dialog=if(readOnly)"viewHome" else "edit"}
                     else {focus=target.entry;area=sections.first{it.key==target.entry.kind}.area}
                 }
                 AtelierShortcuts(change)
+                Disclosure("Contrat et états des lieux") {
                 AtelierPanel(modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text("Fin de contrat", style = MaterialTheme.typography.titleMedium)
@@ -226,7 +245,7 @@ private fun HomeScreen(dao: HomeStore, initialId: String?, preferences:@Composab
                 val entries = visits.filter { it.homeId == home.id }
                 if (entries.isEmpty()) AtelierNotice("Aucun rendez-vous prévu.")
                 entries.forEach { item ->
-                    AtelierPanel(enabled=!readOnly,onClick = { visitId = item.id; dialog = "visit" }, modifier = Modifier.fillMaxWidth()) {
+                    AtelierPanel(onClick = { visitId = item.id; dialog = if(readOnly)"viewVisit" else "visit" }, modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(16.dp)) {
                             Text(Instant.ofEpochMilli(item.at).atZone(ZoneId.of(home.zone)).format(frenchTime),
                                 style = MaterialTheme.typography.titleMedium)
@@ -236,12 +255,15 @@ private fun HomeScreen(dao: HomeStore, initialId: String?, preferences:@Composab
                     }
                 }
                 if(!readOnly) AtelierButton(onClick = { visitId = ""; dialog = "visit" }) { Text("Planifier un rendez-vous") }
-                if(dao is AccountStore) HouseholdControls(dao,home)
-                key(home.id){RecordsUi(dao,home,"Accueil",focus)}
+                }
+                Disclosure("Dossier du logement", initiallyOpen=focus?.kind in setOf("profile","room")){
+                    RecordsUi(dao,home,"Accueil",focus)
+                    if(dao is AccountStore) HouseholdControls(dao,home)
+                }
             }
         }
     }
-    } } } }
+    } } } } }
     val close = { dialog = "" }
     if (problem.isNotBlank()) AtelierDialog(onDismissRequest = { problem = "" }, text = { AtelierNotice(problem, error = true) },
         confirmButton = { AtelierLink(onClick = { problem = "" }) { Text("Fermer") } })
@@ -249,6 +271,11 @@ private fun HomeScreen(dao: HomeStore, initialId: String?, preferences:@Composab
         "add", "edit" -> HomeEditor(if (dialog == "edit") home else null, dao !is SharedHousing, close, onSave = {
             perform { dao.save(it); selected = it.id; close() }
         }, onDelete = { dialog = "deleteHome" })
+        "viewVisit", "viewHome" -> if(home!=null) AtelierDialog(onDismissRequest=close,
+            title={Text(if(dialog=="viewVisit")"État des lieux de sortie" else "Fin de contrat")},
+            text={Column{Text(home.name);if(dialog=="viewVisit" && visit!=null){Text(Instant.ofEpochMilli(visit.at).atZone(ZoneId.of(home.zone)).format(frenchTime));Text(visit.note)}
+                else Text(home.contractEnd?.let{LocalDate.parse(it).format(frenchDay)}?:"Date à définir")}},
+            confirmButton={AtelierLink(onClick=close){Text("Fermer")}})
         "visit" -> if (home != null) VisitEditor(home, visit, dao is HomeDao, close, onSave = {
             perform { dao.save(it); if (dao is HomeDao) Reminder.schedule(context, it); close() }
         }, onDelete = { dialog = "deleteVisit" })
@@ -277,8 +304,7 @@ private fun HomeEditor(home: Home?, canDelete:Boolean, close: () -> Unit, onSave
             DateField("Fin de contrat", end) { end = it }
             if (end.isNotEmpty()) AtelierLink(onClick = { end = "" }) { Text("Retirer la date de fin") }
             AtelierField(zone, { zone = it }, label = { Text("Fuseau horaire") }, singleLine = true, isError = !valid)
-            if (home != null && canDelete) AtelierCheck("Logement archivé", archived) { archived = it }
-            if (home != null && canDelete) AtelierDanger(onClick = onDelete) { Text("Supprimer le logement") }
+            if (home != null && canDelete) Disclosure("Gestion du logement") { AtelierCheck("Logement archivé", archived) { archived = it }; AtelierDanger(onClick = onDelete) { Text("Supprimer le logement") } }
         } },
         confirmButton = { AtelierLink(enabled = name.isNotBlank() && valid, onClick = {
             onSave((home ?: Home(name = name.trim())).copy(name = name.trim(), contractEnd = end.ifEmpty { null }, zone = zone, archived = archived))

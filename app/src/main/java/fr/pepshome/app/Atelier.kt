@@ -1,6 +1,6 @@
 package fr.pepshome.app
 
-import androidx.compose.animation.core.Animatable
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.*
@@ -22,10 +22,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-internal val plum = Color(0xff30253a)
-private val parchment = Color(0xfffff2d8)
+internal val plum = Color(0xff202e2a)
+private val parchment = Color(0xfff7f5ef)
 private val tabs = listOf("Accueil", "Énergie", "Inventaire", "Entretien", "Plus")
-private val tints = listOf(0xfff28473, 0xfff8c962, 0xffa4d9bd, 0xffcbb4ed, 0xffa9d8e6).map { Color(it) }
+private val tints = listOf(0xfff3ab93, 0xffebc873, 0xffacd3bb, 0xffcdbddd, 0xffacd2de).map { Color(it) }
 internal fun atelierTint(area: String) = tints[tabs.indexOf(area).coerceAtLeast(0)]
 private val symbols = listOf(R.drawable.nav_accueil, R.drawable.nav_energie, R.drawable.nav_inventaire,
     R.drawable.nav_entretien, R.drawable.nav_plus)
@@ -60,57 +60,69 @@ internal fun AtelierNavigation(area: String?, wide: Boolean, change: (String) ->
                         scaleY = scaleX
                     }, tint = if (selected) plum else tints[index])
                 }
-                Text(title, color = parchment, style = MaterialTheme.typography.labelSmall,
+                Text(if(title=="Plus")"Dossiers" else title, color = parchment, style = MaterialTheme.typography.labelSmall,
                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal)
             }
         }
     }
     if (wide) Column(Modifier.fillMaxHeight().width(90.dp).background(plum).selectableGroup()) {
         items(Modifier.fillMaxWidth())
-    } else Row(Modifier.fillMaxWidth().background(plum).navigationBarsPadding().selectableGroup()) {
-        items(Modifier.weight(1f))
+    } else BoxWithConstraints(Modifier.fillMaxWidth().background(plum).navigationBarsPadding()) {
+        val scale = androidx.compose.ui.platform.LocalDensity.current.fontScale
+        if(scale > 1.45f) {
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).selectableGroup()) {
+                items(Modifier.widthIn(min = 60.dp).padding(horizontal=4.dp))
+            }
+        } else Row(Modifier.fillMaxWidth().selectableGroup()) { items(Modifier.weight(1f)) }
     }
 }
 
 @Composable
-internal fun AtelierCover(area: String, homeName: String?) {
-    val tint = tints[tabs.indexOf(area).coerceAtLeast(0)]
-    val entrance = remember(area) { Animatable(0f) }
-    LaunchedEffect(area) { entrance.animateTo(1f, tween(200)) }
-    Surface(modifier = Modifier.graphicsLayer {
-        translationY = (1f - entrance.value) * 4.dp.toPx()
-    }, color = plum, contentColor = parchment, shape = RoundedCornerShape(14.dp)) {
-        Column {
-            Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 8.dp, top = 14.dp, bottom = 10.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    if (homeName != null) Text(homeName, color = tint, style = MaterialTheme.typography.labelLarge)
-                    Text(if (area == "Accueil") "Mes logements" else area, style = MaterialTheme.typography.headlineLarge,
-                        modifier = Modifier.semantics { heading() })
-                }
-                if (area == "Accueil") Image(painterResource(R.drawable.maison), null, Modifier.fillMaxWidth(.42f).heightIn(max = 146.dp))
-                else Icon(painterResource(symbols[tabs.indexOf(area)]), null, Modifier.padding(12.dp).size(40.dp), tint = tint)
+internal fun AtelierTitle(title: String) {
+    Text(title, style = MaterialTheme.typography.headlineLarge, modifier = Modifier.semantics { heading() })
+}
+
+@Composable
+internal fun Disclosure(title: String, initiallyOpen: Boolean = false, summary: String? = null, content: @Composable ColumnScope.() -> Unit) {
+    var expanded by rememberSaveable(title, initiallyOpen) { mutableStateOf(initiallyOpen) }
+    val colors = MaterialTheme.colorScheme
+    Column(Modifier.fillMaxWidth()) {
+        HorizontalDivider(color = colors.outlineVariant)
+        Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = { expanded = !expanded })
+            .semantics { stateDescription = if (expanded) "Déplié" else "Replié" }
+            .heightIn(min = 52.dp).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleMedium)
+                if(!summary.isNullOrEmpty()) Text(summary, style=MaterialTheme.typography.bodyMedium,color=colors.onSurfaceVariant)
             }
-            Spacer(Modifier.fillMaxWidth().height(5.dp).background(tint))
+            Text(if (expanded) "−" else "+", Modifier.clearAndSetSemantics {}, color = colors.primary,
+                style = MaterialTheme.typography.headlineSmall)
         }
+        if (expanded) Column(Modifier.fillMaxWidth().padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
     }
 }
 
 @Composable
 internal fun AtelierShortcuts(change: (String) -> Unit) {
     Text("Accès rapides", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        for ((index, label) in listOf(1 to "Mes compteurs", 2 to "Mes équipements", 3 to "Mon entretien")) {
-            Surface(onClick = { change(tabs[index]) }, color = tints[index], contentColor = plum,
-                shape = RoundedCornerShape(8.dp)) {
-                Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically) {
-                    Icon(painterResource(symbols[index]), null, Modifier.size(22.dp))
-                    Spacer(Modifier.width(12.dp))
-                    Text(label, Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
-                    Text("›", Modifier.clearAndSetSemantics {}, fontSize = 23.sp)
+    BoxWithConstraints {
+        val compact = maxWidth < 310.dp || androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.3f
+        val actions = listOf(1 to "Mes compteurs", 2 to "Mes équipements", 3 to "Mon entretien")
+        val item: @Composable (Int, String, Modifier) -> Unit = { index, label, modifier ->
+            Surface(onClick = { change(tabs[index]) }, modifier = modifier, color = MaterialTheme.colorScheme.surface,
+                shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(Modifier.size(32.dp).clip(RoundedCornerShape(10.dp)).background(tints[index]), contentAlignment = Alignment.Center) {
+                        Icon(painterResource(symbols[index]), null, Modifier.size(19.dp), tint = plum)
+                    }
+                    Text(label, style = MaterialTheme.typography.labelLarge)
                 }
             }
+        }
+        if (compact) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            actions.forEach { (index, label) -> item(index, label, Modifier.fillMaxWidth()) }
+        } else Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            actions.forEach { (index, label) -> item(index, label, Modifier.weight(1f).fillMaxHeight()) }
         }
     }
 }

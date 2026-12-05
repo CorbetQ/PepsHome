@@ -1,9 +1,9 @@
 {
   "channels": {
     "debug": {
-      "versionName": "0.5.0",
-      "versionCode": 5,
-      "sha256": "bbc8930d6b6806842ac414679330bbe314382650c7090637fcf76248ec56b0b6"
+      "versionName": "0.6.0",
+      "versionCode": 6,
+      "sha256": "739890df8112c6012b53736bdfb7af0cdc8afaa3ca04b6f2512030a38901e7f8"
     }
   }
 }

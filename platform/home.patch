@@ -1,7 +1,7 @@
 From fc974a8d5fd26ef0b2288a6fad7eedc1a5e9e77e Mon Sep 17 00:00:00 2001
 From: Quentin Corbet <qcorbet@gmail.com>
 Date: Sat, 5 Dec 2026 07:39:57 +0000
-Subject: [PATCH 1/7] Ajoute les logements et le planning de sortie aux comptes
+Subject: [PATCH 1/9] Ajoute les logements et le planning de sortie aux comptes
  PepsGoal
 
 ---
@@ -4271,7 +4271,7 @@ index 0c258c8..d376bcd 100644
 From c66e0f63458ca30e8bfedffef29c79808eeb90ab Mon Sep 17 00:00:00 2001
 From: Quentin Corbet <qcorbet@gmail.com>
 Date: Sat, 5 Dec 2026 08:30:51 +0000
-Subject: [PATCH 2/7] =?UTF-8?q?Int=C3=A8gre=20les=20dossiers=20Home,=20les?=
+Subject: [PATCH 2/9] =?UTF-8?q?Int=C3=A8gre=20les=20dossiers=20Home,=20les?=
  =?UTF-8?q?=20comptes=20PepsID=20et=20le=20partage=20Peps=20Suite?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
@@ -39052,7 +39052,7 @@ index 90d6d34..c575656 100644
 From 9a20b76e5bde9a4c2c2f17cedd40721473c2e503 Mon Sep 17 00:00:00 2001
 From: Quentin Corbet <qcorbet@gmail.com>
 Date: Sat, 5 Dec 2026 08:33:40 +0000
-Subject: [PATCH 3/7] =?UTF-8?q?Pr=C3=A9sente=20les=20r=C3=A9sum=C3=A9s=20p?=
+Subject: [PATCH 3/9] =?UTF-8?q?Pr=C3=A9sente=20les=20r=C3=A9sum=C3=A9s=20p?=
  =?UTF-8?q?riv=C3=A9s=20dans=20le=20tableau=20Peps=20Suite?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
@@ -39250,7 +39250,7 @@ index 828df87..2f4080e 100644
 From 7f0e3762e381fecec6beac9bdaaa27a99bbed36a Mon Sep 17 00:00:00 2001
 From: Quentin Corbet <qcorbet@gmail.com>
 Date: Sat, 5 Dec 2026 08:46:31 +0000
-Subject: [PATCH 4/7] =?UTF-8?q?Applique=20la=20nouvelle=20identit=C3=A9=20?=
+Subject: [PATCH 4/9] =?UTF-8?q?Applique=20la=20nouvelle=20identit=C3=A9=20?=
  =?UTF-8?q?illustr=C3=A9e=20au=20module=20web=20PepsHome?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
@@ -39530,7 +39530,7 @@ index 8025607..18e991c 100644
 From f0feefdd157cc655615e75ade6129c6ebd5d20c6 Mon Sep 17 00:00:00 2001
 From: Quentin Corbet <qcorbet@gmail.com>
 Date: Sat, 5 Dec 2026 08:48:04 +0000
-Subject: [PATCH 5/7] =?UTF-8?q?Pr=C3=A9serve=20le=20contraste=20du=20titre?=
+Subject: [PATCH 5/9] =?UTF-8?q?Pr=C3=A9serve=20le=20contraste=20du=20titre?=
  =?UTF-8?q?=20pendant=20les=20transitions?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
@@ -39560,7 +39560,7 @@ index 5babc15..c50ad6c 100644
 From 63e5d34c6d448cb39e7cc0a965ec2a883f02f33c Mon Sep 17 00:00:00 2001
 From: Quentin Corbet <qcorbet@gmail.com>
 Date: Sat, 5 Dec 2026 09:30:00 +0000
-Subject: [PATCH 6/7] =?UTF-8?q?=C3=89tend=20l=E2=80=99identit=C3=A9=20Peps?=
+Subject: [PATCH 6/9] =?UTF-8?q?=C3=89tend=20l=E2=80=99identit=C3=A9=20Peps?=
  =?UTF-8?q?Home=20aux=20formulaires=20et=20confirmations=20du=20module=20w?=
  =?UTF-8?q?eb?=
 MIME-Version: 1.0
@@ -39949,7 +39949,7 @@ index 18e991c..4c93d9e 100644
 From a80d976e483db34a83616d45754de50f2ff9179e Mon Sep 17 00:00:00 2001
 From: Quentin Corbet <qcorbet@gmail.com>
 Date: Sat, 5 Dec 2026 09:55:10 +0000
-Subject: [PATCH 7/7] =?UTF-8?q?Int=C3=A8gre=20les=20parcours=20multi-logem?=
+Subject: [PATCH 7/9] =?UTF-8?q?Int=C3=A8gre=20les=20parcours=20multi-logem?=
  =?UTF-8?q?ents=20et=20le=20dossier=20PepsHome=200.5?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
@@ -113944,6 +113944,852 @@ index 79f26b4..99a7cba 100644
  }
  
  export function meterTotals(rows,meter) {
+-- 
+2.56.1
+
+
+From 80d7660de3dbe3bbdb5e332eb88bb79eadedd0fd Mon Sep 17 00:00:00 2001
+From: Quentin Corbet <qcorbet@gmail.com>
+Date: Sat, 5 Dec 2026 21:33:22 +0000
+Subject: [PATCH 8/9] Applique le design system PepsHome aux parcours du
+ logement
+
+---
+ apps/web/src/home/desk.js      |  40 ++++-
+ apps/web/src/home/home.css     | 278 +++++++++++----------------------
+ apps/web/src/home/home.js      |  54 +++++--
+ apps/web/src/home/index.html   |  38 ++++-
+ apps/web/src/home/sw.js        |   2 +-
+ apps/web/src/home/workspace.js | 162 +++++++++++++------
+ 6 files changed, 312 insertions(+), 262 deletions(-)
+
+diff --git a/apps/web/src/home/desk.js b/apps/web/src/home/desk.js
+index bcbcde1..6e52a26 100644
+--- a/apps/web/src/home/desk.js
++++ b/apps/web/src/home/desk.js
+@@ -4,11 +4,34 @@ const iso=d=>d.toISOString().slice(0,10);
+ export function desk(ui,home,rows,pane){
+   const {node,action,field}=ui;
+   const today=civilToday(home);
+-  const next=deadlines(home,rows).find(e=>e.day>=today||e.entry?.kind==='task');
+-  if(next){const card=node('article');card.append(node('h2','Prochaine action'),action(next.day+' · '+next.title,()=>ui.route(next)));pane.append(card);}
+-  const controls=node('div'),detail=node('section');controls.className='links';pane.append(controls,detail);
+-  let generation=0;
+-  for(const mode of ['Calendrier du logement','Comparer les logements','Recherche transversale'])controls.append(action(mode,async()=>{
++  const agenda=node('section');agenda.className='agenda';
++  const next=deadlines(home,rows).find(e=>e.day>=today||['task','handover','check'].includes(e.entry?.kind));
++  const content=node('div');content.className='agenda-copy';
++  content.append(node('h2','Prochaine échéance'));
++  if(next){
++    const stamp=node('time'),date=new Date(next.day+'T12:00Z');
++    stamp.dateTime=next.day;stamp.className='date-stamp';
++    stamp.append(node('span',date.toLocaleDateString('fr',{month:'short',timeZone:'UTC'})),node('strong',date.getUTCDate()));
++    const timing=next.day<today?'En retard':next.day===today?'Aujourd’hui':date.toLocaleDateString('fr',{weekday:'long',timeZone:'UTC'});
++    const open=action(next.title,()=>ui.route(next));open.className='agenda-open';
++    content.append(open,node('p',timing));
++    agenda.append(stamp,content);
++  }else{
++    content.append(node('strong','Aucune échéance prévue'));
++    agenda.append(content);
++  }
++  pane.append(agenda);
++  const controls=node('div'),detail=node('section');
++  controls.className='agenda-tools';detail.className='desk-view';pane.append(controls,detail);
++  let generation=0,activeTool;
++  for(const [mode,path] of [
++    ['Calendrier du logement','M4 6h16v15H4z M8 3v6m8-6v6M4 11h16'],
++    ['Recherche transversale','M16 16l5 5 M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0'],
++    ['Comparer les logements','M5 4v16m14-16v16M2 7h6m8 10h6M10 12h4'],
++  ]){
++    const trigger=action(mode,async()=>{
++    if(activeTool===trigger){++generation;activeTool=null;trigger.setAttribute('aria-expanded','false');detail.replaceChildren();return;}
++    activeTool?.setAttribute('aria-expanded','false');activeTool=trigger;trigger.setAttribute('aria-expanded','true');
+     const version=++generation;let period=0;
+     const tools=node('article'),items=node('div'),sources=ui.homes().filter(h=>!h.archived||h===home);
+     tools.append(node('h3',mode));
+@@ -57,5 +80,10 @@ export function desk(ui,home,rows,pane){
+       if(generation===version&&id===requestId)items.replaceChildren(result);
+     }
+     if(query)query.oninput=()=>void paint();which.onchange=()=>void paint();await paint();
+-  }));
++    });
++    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
++    svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');
++    const icon=document.createElementNS(svg.namespaceURI,'path');icon.setAttribute('d',path);svg.append(icon);
++    trigger.prepend(svg);trigger.setAttribute('aria-expanded','false');controls.append(trigger);
++  }
+ }
+diff --git a/apps/web/src/home/home.css b/apps/web/src/home/home.css
+index 2049144..48d0af2 100644
+--- a/apps/web/src/home/home.css
++++ b/apps/web/src/home/home.css
+@@ -1,186 +1,98 @@
+-:root{color-scheme:light;--bg:#f7f6f0;--paper:#fffef9;--ink:#172e29;--muted:#49635a;--edge:#bacdc1;--accent:#00685c;--soft:#dfede1;--accentInk:white;font:16px/1.5 Roboto,system-ui,sans-serif}
+-:root[data-accent="Terre cuite"]{--accent:#903c28;--soft:#f7e4da} :root[data-accent="Encre"]{--accent:#384e86;--soft:#e1e7f7}
+-:root[data-dark="true"]{color-scheme:dark;--bg:#101e1c;--paper:#192a25;--ink:#edf5ee;--muted:#bed2c6;--edge:#61796c;--accent:#83dbc5;--soft:#253e33;--accentInk:#12261e}
+-:root[data-dark="true"][data-accent="Terre cuite"]{--accent:#ffb49d} :root[data-dark="true"][data-accent="Encre"]{--accent:#b6c6ff}
+-*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--bg)}header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px max(5vw,16px);background:var(--paper);border-bottom:1px solid var(--edge);flex-wrap:wrap}
+-.brand,.tools,footer,.actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.brand b{font-size:1.55rem;letter-spacing:-.06em}.brand img{margin-right:3px}
+-.shell{max-width:1220px;margin:auto;padding:32px clamp(16px,4vw,48px);display:grid;grid-template-columns:220px minmax(0,1fr);gap:clamp(20px,4vw,64px)}
+-aside{align-self:start}aside h2{font-size:1rem}.homes{border-top:1px solid var(--edge);margin-top:24px;padding-top:12px}nav button{display:flex;align-items:center;text-align:left;width:100%;gap:12px;margin:2px 0;border-color:transparent;background:transparent}nav svg{width:22px;height:22px;flex:none}nav button[aria-current]{background:var(--soft);color:var(--accent);font-weight:700}
+-main{min-width:0}button,input,textarea,select{font:inherit}button{min-height:44px;background:var(--paper);color:var(--accent);padding:8px 14px;border:1px solid var(--edge);border-radius:14px;cursor:pointer}button:disabled{opacity:.65;cursor:default}button:hover:enabled{border-color:var(--accent)}button.primary,button[type=submit],#add{background:var(--accent);color:var(--accentInk);border-color:transparent}
+-.hero{background:#164b41;color:#fffaf0;border-radius:26px;padding:clamp(20px,3vw,34px);display:flex;justify-content:space-between;align-items:center;gap:10px;overflow:hidden}.hero img{width:38%;max-width:250px}.hero p{color:#d2e7d9;margin:0}.hero h1{margin:.25em 0;overflow-wrap:anywhere}
+-h1,h2,h3{line-height:1.17;letter-spacing:-.035em}h1{font-size:clamp(2rem,4vw,3rem)}h2{font-size:1.5rem;margin:26px 0 12px}h3{margin:0 0 10px}p{color:var(--muted)}article,.panel,dialog,.stat{background:var(--paper);border:1px solid var(--edge);border-radius:20px;padding:18px;margin:12px 0;overflow-wrap:anywhere}article p{white-space:pre-wrap}article button{margin:4px 6px 0 0}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}.stat strong,.stat span{display:block}.stat strong{font-size:1.5rem}.stat span,small{color:var(--muted)}dl{display:grid;grid-template-columns:minmax(90px,1fr) 2fr;gap:4px 12px}dt{color:var(--muted)}dd{margin:0;white-space:pre-wrap}.sectionbar{display:flex;gap:10px;align-items:end;flex-wrap:wrap}.sectionbar label{flex:1}
+-dialog{margin:auto;max-height:88dvh;overflow-y:auto;width:min(470px,94vw);color:var(--ink)}dialog::backdrop{background:#102e2db8}dialog h2{margin-top:0}label{display:grid;gap:4px;margin:10px 0;font-weight:550}input,textarea,select{min-height:44px;min-width:0;width:100%;background:var(--paper);color:var(--ink);border:1px solid var(--edge);border-radius:9px;padding:8px}footer{justify-content:flex-end;margin-top:18px}.skip{position:absolute;left:8px;top:-100px;background:var(--paper);color:var(--ink);padding:12px}.skip:focus{top:8px}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}#error:not(:empty),[role=alert]:not(:empty){padding:12px;color:#712921;background:#fff0dd}svg.plan{width:100%;max-height:260px;background:var(--soft)}.links{display:flex;gap:6px;flex-wrap:wrap}
+-@media(max-width:740px){.shell{display:block;padding:16px}#areas{display:flex;flex-wrap:wrap;gap:2px}#areas button{width:auto;flex:1 1 92px;justify-content:center;flex-direction:column;gap:2px;font-size:.88rem;padding:6px}.homes{margin:12px 0 18px;padding-top:4px}.homes h2{margin:8px 0}#list{display:flex;flex-wrap:wrap}#list button{width:auto}.hero img{width:32%}.hero{padding:18px}#mode{font-size:.85rem;margin:.5rem 0}header{padding:10px 16px}.sectionbar label{flex:1 1 150px}}
+-#insurance-print{display:none}@media print{body:has(#insurance-print)>*:not(#insurance-print){display:none!important}#insurance-print{display:block;color:#111;background:white}#insurance-print article{break-inside:avoid}#insurance-print p{color:#222}}
+-
+-/* Couverture illustrée, onglets de couleur et pages du carnet du logement. */
+ :root {
+-  --bg:#faf3e6; --paper:#fffbf4; --ink:#30253a; --muted:#62545d; --edge:#baaa9f;
+-  --soft:#d9ece3; --plum:#30253a; --cream:#fff2d8; --coral:#f28473;
+-  --sun:#f8c962; --mint:#a4d9bd; --lilac:#cbb4ed; --sky:#a9d8e6;
+-  font-family:"Trebuchet MS",system-ui,sans-serif;
++  color-scheme:light;
++  --bg:#f7f5ef;--paper:#fffefa;--ink:#202e2a;--muted:#50635c;--edge:#c0cac2;
++  --accent:#184f41;--accentInk:#fffefa;--soft:#dfede3;--forest:#184f41;--cream:#fffaf0;
++  --coral:#f3ab93;--sun:#ebc873;--mint:#acd3bb;--lilac:#cdbddd;--sky:#acd2de;--danger:#922c40;
++  --serif:Georgia,"Times New Roman",serif;
++  font:16px/1.5 system-ui,sans-serif;
+ }
+-:root[data-dark="true"] {
+-  --bg:#201c25; --paper:#2b2530; --ink:#fff2e7; --muted:#e0cfd5; --edge:#8b7888; --soft:#34463f;
++:root[data-accent="Terre cuite"]{--accent:#873c2c;--soft:#fae3d9}
++:root[data-accent="Encre"]{--accent:#3f4d81;--soft:#e6e9f4}
++:root[data-dark=true]{color-scheme:dark;--bg:#16221f;--paper:#20312b;--ink:#f4f3e7;--muted:#b9c9bd;--edge:#63796c;--accent:#a9dfbf;--accentInk:#17271f;--soft:#334d3e;--forest:#163f34;--danger:#ffb4bc}
++:root[data-dark=true][data-accent="Terre cuite"]{--accent:#ffc0a6;--soft:#513a31}
++:root[data-dark=true][data-accent="Encre"]{--accent:#c0ceff;--soft:#353e57}
++:root[data-comfort=true]{font-size:120%;--edge:var(--muted)}
++*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--bg)}[hidden]{display:none!important}
++h1,h2,h3,p{overflow-wrap:anywhere}h1,h2,h3{line-height:1.16;margin:0}h1,h2,.brand b{font-family:var(--serif);font-weight:500;letter-spacing:-.043em}
++h1{font-size:clamp(2.4rem,4.6vw,4rem)}h2{font-size:clamp(1.55rem,2.4vw,2rem);margin-block:28px 14px}h3{font-size:1.14rem;letter-spacing:-.025em}
++p,small,dt{color:var(--muted)}p{margin:.65em 0}a{color:var(--accent)}
++button,input,textarea,select{font:inherit}
++button,summary{cursor:pointer;touch-action:manipulation}
++button{color:var(--accent);background:var(--paper);border:1px solid var(--edge);border-radius:10px;font-weight:650;min-height:48px;padding:8px 14px;overflow-wrap:anywhere}
++button:hover:enabled,summary:hover{border-color:var(--accent)}button:disabled{opacity:.64;cursor:default}
++.primary,button[type=submit],#add{background:var(--accent);color:var(--accentInk);border-color:var(--accent)}
++button.danger{color:var(--danger)}button.primary.danger{background:var(--danger);color:var(--accentInk)}
++:where(button,summary,input,select,textarea,a,[tabindex]):focus-visible{outline:3px solid var(--accent);outline-offset:3px}
++main:focus:not(:focus-visible){outline:0}.skip{position:absolute;left:8px;top:-150px;z-index:10;background:var(--paper);color:var(--ink);padding:12px}.skip:focus{top:8px}
++header{margin:auto;min-height:72px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px max(5vw,16px);background:var(--paper);border-bottom:1px solid var(--edge)}
++.brand,.tools,footer,.actions,.links{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.brand{gap:9px;flex-wrap:nowrap}.brand b{font-weight:bold;font-size:1.7rem;color:var(--ink)}.brand img{border-radius:10px}
++.tools{justify-content:flex-end;min-width:0}.tools button,.tools summary{background:var(--paper)}#settings{padding:9px;width:48px}#settings svg{display:block;width:24px;height:24px;margin:auto}#settings[aria-pressed=true]{background:var(--soft);border-color:var(--accent)}
++.housing-switch{position:relative;min-width:0}.housing-switch>summary{max-width:23em;min-height:48px;display:flex;align-items:center;gap:9px;border:1px solid var(--edge);border-radius:10px;padding:8px 12px;font-weight:650}
++.housing-switch summary::-webkit-details-marker{display:none}.housing-switch summary::after,.disclosure>summary::after,.record-detail>summary::after,.minor-disclosure>summary::after{content:"";display:inline-block;width:8px;height:8px;flex:none;border:solid currentColor;border-width:0 1.8px 1.8px 0;transform:rotate(45deg);margin:0 2px 3px auto}
++.housing-switch[open]>summary::after,.disclosure[open]>summary::after,.record-detail[open]>summary::after,.minor-disclosure[open]>summary::after{transform:rotate(225deg);margin-bottom:-4px}
++#current-home{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.housing-menu{position:absolute;right:0;top:calc(100% + 6px);z-index:6;min-width:220px;width:max-content;max-width:min(330px,85vw);max-height:70dvh;overflow-y:auto;padding:16px;background:var(--paper);border:1px solid var(--edge);border-radius:16px;box-shadow:0 12px 32px #102e261f}
++.housing-menu h2{margin:0 0 12px;font-size:1.35rem}
++#list{display:grid;gap:4px}#list button{border:0;text-align:left}#list button[aria-current]{background:var(--soft)}#add{margin-top:8px;width:100%}
++.shell{max-width:1260px;margin:auto;display:grid;grid-template-columns:202px minmax(0,1fr);gap:clamp(24px,4vw,60px);padding:28px clamp(16px,4vw,48px) 68px}main{min-width:0}
++aside{align-self:start;position:sticky;top:20px}#areas{display:grid;gap:4px;border-right:1px solid var(--edge);padding-right:16px}
++#areas button{border:1px solid transparent;display:flex;align-items:center;gap:12px;text-align:left;background:transparent;color:var(--muted);font-weight:600}#areas button[aria-current]{background:var(--soft);color:var(--accent);font-weight:750}#areas button:hover:enabled{border-color:var(--edge)}
++#areas svg,.hero svg,.shortcuts svg,.agenda-tools svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
++[data-area="0"]{--tab:var(--coral)}[data-area="1"]{--tab:var(--sun)}[data-area="2"]{--tab:var(--mint)}[data-area="3"]{--tab:var(--lilac)}[data-area="4"]{--tab:var(--sky)}
++.hero{display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:112px;margin-bottom:16px}
++.hero>div{min-width:0}.hero p{margin:0 0 5px;font-weight:650;line-height:1.25;color:var(--muted)}.hero p::first-letter{text-transform:uppercase}
++.hero img{width:clamp(90px,18%,154px);height:auto;max-height:110px}.hero>svg{width:62px;height:62px;border-radius:20px;padding:15px;background:var(--tab);color:#253d32}
++.agenda{background:var(--forest);color:var(--cream);padding:clamp(18px,3vw,30px);display:flex;align-items:center;gap:20px;border-radius:16px}
++.agenda-copy{min-width:0}.agenda h2{font:650 .85rem/1.25 system-ui,sans-serif;letter-spacing:.025em;margin:0 0 4px;color:#dcf4df}
++.agenda strong,.agenda-open{font-family:var(--serif);font-size:clamp(1.55rem,3vw,2.5rem);line-height:1.12;font-weight:500;letter-spacing:-.035em;color:inherit}
++.agenda-open{display:block;min-height:48px;background:transparent;border:0;text-align:left;padding:4px 0;text-decoration:underline;text-decoration-color:#adcdb4;text-decoration-thickness:1px;text-underline-offset:.14em}
++.agenda-open:focus-visible{outline-color:#fffaf0}.agenda p{color:#e2eee3;margin:4px 0 0}.date-stamp{flex:none;padding:9px 13px;background:#dcecdc;color:#193e31;display:flex;align-items:center;flex-direction:column;justify-content:center;min-width:68px;border-radius:10px}
++.date-stamp span{font-weight:700;font-size:.81rem}.date-stamp strong{font-size:2rem;color:#193e31;font-variant-numeric:tabular-nums}
++.agenda-tools{display:flex;flex-wrap:wrap;gap:6px;margin-block:10px 0}
++.agenda-tools button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-width:0;font-size:.87rem}.agenda-tools svg{width:18px;height:18px}.agenda-tools button[aria-expanded=true]{background:var(--soft);border-color:var(--accent)}
++.shortcuts,.directory{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
++.shortcuts button{display:grid;grid-template-columns:36px 1fr;gap:0 10px;justify-items:start;align-items:center;text-align:left;color:var(--ink);padding:16px;background:var(--paper);border-radius:14px}
++.shortcuts svg{width:36px;height:36px;padding:8px;grid-row:span 2;border-radius:10px;color:#253d32}
++.shortcuts button:nth-child(1) svg{background:var(--sun)}.shortcuts button:nth-child(2) svg{background:var(--mint)}.shortcuts button:nth-child(3) svg{background:var(--lilac)}
++.shortcuts button span{font-size:.84rem;font-weight:500;color:var(--muted)}
++article,.panel,.directory>div,.welcome,.empty-records{margin:12px 0;padding:20px;border:1px solid var(--edge);border-radius:16px;background:var(--paper);overflow-wrap:anywhere}
++article h2:first-child,.directory h2:first-child{margin-top:0}article p,.record-content dd{white-space:pre-wrap}article button,.links button{margin:4px 5px 0 0}
++main>.disclosure,.minor-disclosure,.record{border:1px solid var(--edge);border-radius:12px;background:var(--paper);margin:9px 0}
++main>.disclosure{padding:0 16px}main>.shortcuts+.disclosure{margin-top:22px}
++.disclosure>summary,.record-detail>summary,.minor-disclosure>summary{list-style:none;display:flex;align-items:center;gap:10px;min-height:52px;padding:12px 0;color:var(--ink);font-weight:700}
++summary::-webkit-details-marker{display:none}.minor-disclosure{padding:0 12px}.minor-disclosure>summary{font-size:.9rem}.minor-disclosure[open]{padding-bottom:12px}
++.details[open]>summary,.disclosure[open]>summary{margin-bottom:6px}.record{padding:0 18px}.record-detail>summary{display:grid;grid-template-columns:minmax(0,1fr) 12px;gap:2px 12px;padding:12px 0}.record-detail>summary span{grid-column:1;font-size:.9rem;color:var(--muted);font-weight:450}
++.record-detail>summary::after{grid-column:2;grid-row:1 / span 2}.record-content{border-top:1px solid var(--edge);padding:12px 0 16px}.record-content h3{margin:18px 0 8px}
++.sectionbar{display:flex;align-items:end;gap:8px 12px;flex-wrap:wrap;margin:12px 0}.sectionbar label{flex:1 1 165px;margin:0}.sectionbar>button{margin:0}
++.sectionbar>button:first-of-type{background:var(--accent);color:var(--accentInk);border-color:var(--accent)}.directory>div{padding:12px;margin:0}.directory h2{font-size:1.2rem;margin:0 0 6px}.directory button{min-height:48px;display:block;width:100%;text-align:left;background:transparent;border:1px solid transparent}.directory button[aria-current]{background:var(--soft);border-color:var(--edge)}
++.empty-records{background:transparent;border-style:dashed}.empty-records p{margin-bottom:0}
++dl{display:grid;grid-template-columns:minmax(80px,1fr) 2fr;gap:0 12px}dt,dd{border-bottom:1px solid var(--edge);padding:6px 0}dd{margin:0}
++label{display:grid;gap:6px;margin:10px 0;font-weight:600;color:var(--ink)}input,textarea,select{min-height:48px;min-width:0;width:100%;background:var(--paper);color:var(--ink);border:1px solid var(--muted);border-radius:9px;padding:10px 12px}
++textarea{min-height:88px}label:has(>input[type=checkbox]){display:flex;align-items:center;gap:12px;min-height:48px}input[type=checkbox]{width:24px;min-height:24px;height:24px;flex:none;accent-color:var(--accent)}
++input[type=file]::file-selector-button{background:var(--soft);color:var(--ink);border:1px solid var(--edge);border-radius:6px;padding:8px;margin-inline-end:8px;font:inherit}
++select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 17px) center,calc(100% - 12px) center;background-size:5px 5px;background-repeat:no-repeat;padding-inline-end:32px}
++@supports(appearance:base-select){select,::picker(select){appearance:base-select}select{background-image:none;padding-inline-end:12px}::picker(select){background:var(--paper);color:var(--ink);border:1px solid var(--muted);border-radius:10px}option{padding:8px 12px;min-height:44px}option:checked,option:focus-visible{background:var(--soft);color:var(--ink)}}
++dialog{color:var(--ink);background:var(--paper);width:min(490px,94vw);max-height:88dvh;margin:auto;padding:0;overflow-y:auto;border:1px solid var(--muted);border-radius:16px}dialog::backdrop{background:#12271fd1}
++dialog form>h2:first-child{margin:0;padding:18px 20px;background:var(--forest);color:var(--cream)}dialog #fields,dialog.confirmation form>p{padding:8px 20px}
++footer{justify-content:flex-end;background:var(--paper);padding:12px 20px;border-top:1px solid var(--edge);margin-top:10px}dialog footer{position:sticky;bottom:0}
++#error:not(:empty),[role=alert]:not(:empty){padding:12px;border-left:4px solid #993953;background:#fff0dd;color:#712921}
++.schedule-field{display:flex;flex-wrap:wrap;align-items:end;gap:4px 8px;margin:10px 0}.schedule-field label{flex:1 1 11rem;margin:0}.schedule-body{padding:14px 18px}
++.month-strip{display:flex;align-items:center;justify-content:space-between;gap:8px}.month-strip strong{font:600 1.2rem var(--serif)}.month-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));margin-top:8px;text-align:center}.month-grid small{padding:4px 0}.month-grid button{min-height:44px;padding:2px;border-color:transparent;color:var(--ink)}.month-grid button[aria-pressed=true]{background:var(--accent);color:var(--accentInk)}
++svg.plan{width:100%;max-height:260px;background:var(--soft)}meter{display:block;width:100%;height:.65rem;accent-color:var(--accent)}
++.photo-pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:12px}.photo-pair figure{margin:0}.photo-pair img{width:100%;height:auto}.photo-pair figcaption{font-weight:bold}
++#insurance-print{display:none}
++@media(min-width:741px){.hero{border-bottom:1px solid var(--edge);padding-bottom:14px}.desk-view:not(:empty){margin-top:12px}.preferences{max-width:800px}.preferences article>label{max-width:560px}.shell aside{padding-top:10px}}
++@media(max-width:740px){
++ header{min-height:60px;padding:8px 16px;gap:6px;flex-wrap:wrap}.brand b{font-size:1.45rem}.brand img{width:30px;height:30px}.tools{gap:4px;max-width:100%}.housing-switch>summary{max-width:clamp(92px,32vw,200px);padding:8px;font-size:.84rem}
++ #account:not([hidden]){font-size:.8rem;padding:6px}.shell{display:block;padding:12px 16px calc(88px + env(safe-area-inset-bottom))}aside{position:static}
++ #areas{position:fixed;left:0;right:0;bottom:0;z-index:5;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding:4px 4px max(4px,env(safe-area-inset-bottom));background:var(--paper);border-top:1px solid var(--edge);border-right:0}
++ #areas button{min-width:0;min-height:52px;flex-direction:column;justify-content:center;gap:2px;padding:4px 1px;text-align:center;font-size:.75rem;line-height:1.2;overflow-wrap:anywhere}
++ html{scroll-padding-bottom:100px}.hero{min-height:70px;margin:0 0 12px;gap:8px}.hero img{width:80px;max-height:68px}.hero>svg{width:48px;height:48px;padding:11px;border-radius:14px}.hero h1{font-size:clamp(1.85rem,7.3vw,2.9rem)}.hero p{font-size:.85rem}
++ .agenda{gap:12px;padding:17px}.date-stamp{min-width:55px;padding:8px}.agenda-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.agenda-tools button{font-size:.8rem;line-height:1.24;flex-direction:column;padding:7px 4px}
++ .shortcuts{gap:6px}.shortcuts button{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:5px;padding:10px 8px;line-height:1.23;font-size:.9rem}.shortcuts button span{font-size:.78rem}
++ .directory{grid-template-columns:1fr;gap:6px}.directory>div{display:flex;align-items:center;flex-wrap:wrap;gap:2px 4px;padding:9px 12px}.directory h2{width:100%;font-size:1.06rem;margin:0}.directory button{width:auto;font-size:.86rem;padding:5px}
++ article,.welcome,.empty-records{padding:15px}.record{padding:0 14px}.sectionbar>button{flex:1 1 auto}.preferences h1{margin-top:10px}
+ }
+-:root[data-dark="true"][data-accent="Terre cuite"] { --soft:#503833; }
+-:root[data-dark="true"][data-accent="Encre"] { --soft:#383d53; }
+-body { background-color:var(--bg); }
+-header { background:var(--plum); color:var(--cream); border:0; }
+-.brand b,h1,h2,.stat strong { font-family:Georgia,"Times New Roman",serif; }
+-.brand b { font-size:1.75rem; }
+-header button { color:var(--cream); background:transparent; border-color:#a4919f; }
+-header button:hover:enabled { border-color:var(--cream); }
+-header button:focus-visible,#areas button:focus-visible { outline-color:var(--sun); }
+-header a { color:var(--cream); }
+-button { border-radius:8px; font-weight:600; }
+-button.primary,#add,button[type=submit] { border-radius:8px; }
+-.shell { max-width:1370px; grid-template-columns:215px minmax(0,1fr); gap:clamp(22px,4vw,62px); }
+-#areas { background:var(--plum); padding:9px; border-radius:12px; }
+-#areas button { color:var(--cream); border-radius:6px; min-height:48px; }
+-#areas button:nth-child(1),[data-area="0"] { --tab:var(--coral); }
+-#areas button:nth-child(2),[data-area="1"] { --tab:var(--sun); }
+-#areas button:nth-child(3),[data-area="2"] { --tab:var(--mint); }
+-#areas button:nth-child(4),[data-area="3"] { --tab:var(--lilac); }
+-#areas button:nth-child(5),[data-area="4"] { --tab:var(--sky); }
+-#areas svg,.hero svg,.shortcuts svg { stroke:currentColor; stroke-width:1.8; stroke-linejoin:round; stroke-linecap:round; fill:none; }
+-#areas svg { color:var(--tab); }
+-#areas button[aria-current] { background:var(--tab); color:var(--plum); }
+-#areas button[aria-current] svg { color:inherit; }
+-#areas button:hover:enabled { border-color:var(--tab); }
+-.hero {
+-  position:relative; isolation:isolate; background:var(--plum); color:var(--cream);
+-  border-radius:14px; border-bottom:6px solid var(--tab); padding:clamp(22px,3vw,40px);
+-}
+-.hero > div { flex:1; min-width:0; }
+-.hero p { color:var(--cream); max-width:32ch; }
+-.hero p:first-child:not(:last-child) { color:var(--tab); font-size:.94rem; font-weight:700; }
+-.hero h1 { font-size:clamp(2.4rem,5.3vw,4.6rem); font-weight:normal; letter-spacing:-.055em; line-height:1.02; margin:0 0 .18em; }
+-.hero img { width:43%; max-width:355px; margin:-8px 0; }
+-.hero > svg { width:clamp(50px,8vw,95px); color:var(--tab); }
+-h2 { font-size:clamp(1.45rem,2.4vw,2rem); }
+-article,.stat,.panel,dialog { border-radius:10px; }
+-article h2:first-child { margin-top:0; }
+-.welcome { padding:clamp(20px,4vw,42px); margin-top:20px; border-left:6px solid var(--accent); }
+-.shortcuts { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+-.shortcuts button { display:flex; flex-wrap:wrap; align-items:center; gap:9px; text-align:left; color:var(--plum); border:1px solid transparent; padding:14px; }
+-.shortcuts svg { width:22px; height:22px; flex:none; }
+-.shortcuts button:nth-child(1) { background:var(--sun); }
+-.shortcuts button:nth-child(2) { background:var(--mint); }
+-.shortcuts button:nth-child(3) { background:var(--lilac); }
+-.shortcuts button:hover:enabled { border-color:var(--plum); }
+-.stat { border-width:0 0 1px; border-radius:0; background:transparent; padding:8px 2px; }
+-.stat strong { font-size:2rem; }
+-a { color:var(--accent); }
+-input,select,textarea { border-color:var(--muted); }
+-@media (prefers-reduced-motion:no-preference) {
+-  @keyframes open-page { from { transform:translateY(4px); } to { transform:none; } }
+-  .hero,dialog[open],.preferences > h1 { animation:open-page .22s ease-out; }
+-  button { transition:background-color .15s, border-color .15s, transform .15s; }
+-  .shortcuts button:active,button.primary:active { transform:translateY(2px); }
+-}
+-@media (max-width:740px) {
+-  .shell { display:block; padding:12px 16px 98px; }
+-  #areas { position:fixed; z-index:5; bottom:0; left:0; right:0; display:grid;
+-    grid-template-columns:repeat(5,minmax(0,1fr)); gap:2px; border-radius:0;
+-    padding:5px 4px max(5px,env(safe-area-inset-bottom)); }
+-  #areas button { width:100%; min-width:0; padding:5px 0; font-size:.75rem; overflow-wrap:anywhere; }
+-  .homes { display:flex; align-items:center; flex-wrap:wrap; gap:4px 10px; margin:0 0 12px; border-top:0; }
+-  .homes h2 { font-family:inherit; font-size:.94rem; }
+-  #mode { margin:0; } #add { margin-left:auto; }
+-  #list:empty { display:none; }
+-  .hero { padding:20px 14px; gap:4px; }
+-  .hero img { width:42%; }
+-  .hero h1 { font-size:clamp(2rem,7vw,3rem); }
+-  .hero p { font-size:.94rem; }
+-  .shortcuts { grid-template-columns:1fr; gap:6px; }
+-  .shortcuts button { padding:9px 14px; }
+-  .shortcuts button::after { content:'›'; margin-left:auto; }
+-  html { scroll-padding-bottom:100px; }
+-  .skip { z-index:6; }
+-}
+-@media (min-width:360px) and (max-width:740px) {
+-  .stats { grid-template-columns:repeat(3,minmax(0,1fr)); }
+-  .stat { overflow-wrap:anywhere; }
+-  .stat:nth-child(4) { grid-column:1/-1; }
+-}
+-
+-/* La tranche colorée identifie le dossier jusque dans les fiches et les outils. */
+-main article,.panel,dialog { border-radius:3px 14px 14px 3px; }
+-main article,.panel {
+-  border-color:var(--edge);
+-  background:linear-gradient(90deg,var(--tab,var(--sky)) 0 56px,transparent 56px) top left / 100% 4px no-repeat,var(--paper);
+-  padding:20px;
+-}
+-main h3,dialog h2 { font-family:Georgia,"Times New Roman",serif; }
+-main article h3 { font-size:1.35rem; }
+-main article button,.sectionbar button,dialog button,.links button {
+-  min-height:48px; border-radius:3px 10px 10px 3px;
+-}
+-main article button:not(.primary),.links button { border-color:var(--edge); }
+-.sectionbar { border-block:1px solid var(--edge); padding:8px 0; margin:16px 0; }
+-dl { gap:0 12px; }
+-dt,dd { border-bottom:1px solid var(--edge); padding-block:6px; }
+-main details { margin:12px 0; padding:0 12px; border-inline-start:4px solid var(--tab,var(--mint)); }
+-summary { cursor:pointer; padding:12px 0; font-weight:bold; }
+-input,select,textarea { min-height:48px; border-radius:4px 9px 9px 4px; padding:10px 12px; }
+-label { gap:6px; color:var(--ink); }
+-label:has(> input[type=checkbox]) { display:flex; align-items:center; gap:12px; min-height:48px; cursor:pointer; }
+-input[type=checkbox] {
+-  appearance:none; flex:none; width:24px; height:24px; min-height:0; margin:0;
+-  padding:0; border:1.5px solid var(--muted); border-radius:5px; background:var(--paper);
+-}
+-input[type=checkbox]:checked { background:var(--mint); border-color:var(--plum); }
+-input[type=checkbox]:checked::after {
+-  content:""; display:block; width:6px; height:12px; margin:2px 0 0 7px;
+-  border:solid var(--plum); border-width:0 2px 2px 0; transform:rotate(45deg);
+-}
+-input[type=file]::file-selector-button {
+-  background:var(--soft); color:var(--ink); border:1px solid var(--edge); border-radius:4px;
+-  padding:7px; margin-inline-end:9px; font:inherit;
+-}
+-select { appearance:none; background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);
+-  background-position:calc(100% - 17px) center,calc(100% - 12px) center;
+-  background-size:5px 5px; background-repeat:no-repeat; padding-inline-end:32px; }
+-@supports (appearance:base-select) {
+-  select,::picker(select) { appearance:base-select; }
+-  select { background-image:none; padding-inline-end:12px; }
+-  ::picker(select) { color:var(--ink); background:var(--paper); border:1px solid var(--muted);
+-    border-top:4px solid var(--accent); border-radius:3px 10px 10px 3px; }
+-  option { min-height:44px; padding:8px 12px; }
+-  option:checked,option:focus-visible { background:var(--soft); color:var(--ink); }
+-}
+-dialog { padding:0; border-color:var(--muted); }
+-dialog form>h2:first-child { margin:0; padding:16px 20px; color:var(--cream); background:var(--plum); border-top:5px solid var(--coral); }
+-dialog #fields,dialog.confirmation form>p { padding:4px 20px; }
+-dialog footer { background:var(--paper); padding:12px 20px; border-top:1px solid var(--edge); margin:10px 0 0; }
+-dialog .secondary { background:var(--paper); color:var(--accent); border:1px solid var(--edge); }
+-#formError:not(:empty),[role=alert]:not(:empty) { border-left:4px solid #944b56; border-radius:4px; }
+-@media(prefers-reduced-motion:no-preference) { dialog[open] { animation:open-page .18s ease-out; } }
+-@media(forced-colors:active) { input[type=checkbox] { appearance:auto; } input[type=checkbox]::after { display:none!important; } }
+-.schedule-field { display:flex; flex-wrap:wrap; align-items:end; gap:4px 8px; margin:10px 0; }
+-.schedule-field label { flex:1 1 11rem; margin:0; }
+-.schedule-field button { min-height:48px; }
+-.schedule-body { padding:14px 18px; }
+-.month-strip { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+-.month-strip strong { font-family:Georgia,serif; font-size:1.2rem; }
+-.month-grid { display:grid;grid-template-columns:repeat(7,minmax(0,1fr));margin-top:8px;text-align:center; }
+-.month-grid small { padding:4px 0; }
+-.month-grid button { min-height:44px; padding:2px; border-color:transparent; color:var(--ink); }
+-.month-grid button[aria-pressed=true] { background:var(--plum); color:var(--cream); border-color:var(--coral); }
+-meter { display:block; appearance:none; width:100%; height:.65rem; margin:.4rem 0; border:none;
+-  background:var(--soft); border-radius:3px; }
+-meter::-webkit-meter-bar { background:var(--soft); border:0; border-radius:3px; }
+-meter::-webkit-meter-optimum-value { background:var(--accent); border-radius:3px; }
+-meter::-moz-meter-bar { background:var(--accent); border-radius:3px; }
+-:root { --danger:#872e41; --on-danger:#fff; }
+-:root[data-dark=true] { --danger:#ffb3ac; --on-danger:#491b29; }
+-button.danger { color:var(--danger); }
+-button.primary.danger { color:var(--on-danger); background:var(--danger); }
+-:root[data-comfort=true] {font-size:120%;--edge:var(--ink);}
+-:root[data-comfort=true] article {padding:1.4rem;margin-block:1.1rem;}
+-:root[data-comfort=true] button {min-height:3rem;}
+-.photo-pair {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:12px;}
+-.photo-pair figure {margin:0;} .photo-pair img {width:100%;height:auto;}
+-.photo-pair figcaption {font-weight:bold;margin:8px 0;}
+-@media print {#insurance-print img {max-width:100%;max-height:62vh;object-fit:contain;}}
++@media(prefers-reduced-motion:no-preference){@keyframes open-page{from{transform:translateY(4px)}to{transform:none}}.hero,dialog[open],.desk-view:not(:empty){animation:open-page .18s ease-out}button{transition:background-color .15s,border-color .15s}}
++@media(forced-colors:active){button[aria-current],button[aria-expanded=true]{outline:2px solid Highlight}select{appearance:auto}}
++@media print{body:has(#insurance-print)>*:not(#insurance-print){display:none!important}#insurance-print{display:block;color:#111;background:white}#insurance-print article{break-inside:avoid}#insurance-print p{color:#222}#insurance-print img{max-width:100%;max-height:62vh;object-fit:contain}}
++.reading-dialog>div{padding:20px}.reading-dialog h2{margin-top:0}
+diff --git a/apps/web/src/home/home.js b/apps/web/src/home/home.js
+index 3844108..f2cdc02 100644
+--- a/apps/web/src/home/home.js
++++ b/apps/web/src/home/home.js
+@@ -8,7 +8,9 @@ import {install} from './workspace.js';
+ import { apiOrigin } from './config.js';
+ const $ = id => document.getElementById(id);
+ const api = new URL(apiOrigin || location.origin);
+-$('account').hidden = !apiOrigin;
++const accountButton = document.createElement('button');
++accountButton.id='account'; accountButton.hidden = !apiOrigin;
++document.querySelector('.tools').prepend(accountButton);
+ const localKey = 'pepshome.properties.v1';
+ let session, selected, editing, homes = [], invitations=[], showArchived=false;
+ const queue=new BookQueue(request);
+@@ -77,10 +79,12 @@ function render() {
+   const h=visible.find(row=>homeKey(row)===(selected||localStorage.getItem(selectionKey())))||visible[0];
+   const list = $('list'), pane = $('detail');
+   list.replaceChildren(); pane.replaceChildren();
+-  $('mode').textContent = session ? 'Compte PepsGoal' : 'Sur cet appareil';
+-  $('account').textContent = session ? 'Déconnexion' : 'Connexion PepsGoal';
++  $('current-home').textContent = h?.name || 'Mes logements';
++  $('switcher').hidden=!h && !homes.length && !invitations.length;
++  $('switcher').firstElementChild.setAttribute('aria-label','Changer de logement · '+(h?.name||'Mes logements'));
++  accountButton.textContent = session ? 'Déconnexion' : 'Connexion PepsGoal';
+   visible.slice().sort((a,b)=>a.name.localeCompare(b.name,'fr')).forEach(row => {
+-    const b = action(row.name+(row.share?' · partagé':''),()=>{selectHousing(homeKey(row)); render();});
++    const b = action(row.name+(row.share?' · partagé':''),()=>{selectHousing(homeKey(row)); $('switcher').open=false; render(); $('switcher').firstElementChild.focus();});
+     if (row === h) b.setAttribute('aria-current','true');
+     list.append(b);
+   });
+@@ -88,19 +92,21 @@ function render() {
+   if(session){for(const invite of invitations)list.append(action('Accepter · '+invite.name,async()=>{
+     await request('/v1/home/shares/'+invite.share+'/accept','POST');await reload();
+   }));}
+-  drawWorkspace(pane,h,()=>visits(pane,h)).catch(report);
++  return drawWorkspace(pane,h,target=>visits(target,h)).catch(report);
+ }
+ function visits(pane,h){
+   if (!h) { pane.append(node('h2','Aucun logement enregistré'),node('p','Ajoutez votre premier logement pour planifier votre départ.')); return; }
+-  pane.append(node('h2','Déménagement'));
++
+   const card=node('article');
+   const end=h.contractEnd ? new Intl.DateTimeFormat('fr',{dateStyle:'long',timeZone:'UTC'}).format(new Date(h.contractEnd+'T00:00:00Z')) : 'À définir';
+   card.append(node('h3','Fin de contrat'),node('p',end));
+   if(h.role!=='reader')card.append(action('Modifier',()=>propertyForm(h)));
+-  if(!h.share)card.append(action(h.archived?'Désarchiver':'Archiver',async()=>{if(await confirmAction(h.archived?'Désarchiver ce logement ?':'Archiver ce logement et conserver son dossier ?'))await save({...h,archived:!h.archived});}));
+-  if(!h.share)card.append(
++  const management=node('details');management.className='minor-disclosure';management.append(node('summary','Gérer ce logement'));
++  if(!h.share)management.append(action(h.archived?'Désarchiver':'Archiver',async()=>{if(await confirmAction(h.archived?'Désarchiver ce logement ?':'Archiver ce logement et conserver son dossier ?'))await save({...h,archived:!h.archived});}));
++  if(!h.share)management.append(
+     action('Supprimer',async()=>{if(await confirmAction('Supprimer ce logement et ses rendez-vous ?')) await save(h,true);}));
+-  pane.append(card,node('h2','États des lieux de sortie'),node('p','Horaires du logement · '+h.zone));
++  if(!h.share)card.append(management);
++  pane.append(card,node('h3','États des lieux de sortie'),node('p','Horaires du logement · '+h.zone));
+   if (!h.inspections.length) pane.append(node('p','Aucun rendez-vous prévu.'));
+   for (const v of [...h.inspections].sort((a,b)=>a.at.localeCompare(b.at))) {
+     const entry=node('article');
+@@ -128,7 +134,10 @@ function field(name,title,type,value='',required=false) {
+   input.name=name; input.value=value; input.required=required; label.append(input);
+   return ['date','time','datetime-local'].includes(type) ? scheduleControl(label,input,type) : label;
+ }
++let editorOrigin;
+ function form(title,fields,onSubmit,button='Enregistrer') {
++  const trigger=document.activeElement,record=trigger?.closest('[data-record-id]');
++  editorOrigin={trigger,recordId:record?.dataset.recordId,title:trigger?.textContent};
+   $('error').textContent=''; $('title').textContent=title; $('fields').replaceChildren(...fields);
+   $('form').querySelector('[type=submit]').textContent=button; editing=onSubmit; $('editor').showModal();
+ }
+@@ -160,9 +169,11 @@ function visitForm(h,v) {
+       await save({...h,inspections:[...h.inspections.filter(i=>i.id!==v?.id),{id:v?.id||crypto.randomUUID(),at:toInstant(d.get('time'),h.zone),note}]});
+   });
+ }
+-$('add').onclick=()=>propertyForm();
++$('add').onclick=()=>{ $('switcher').open=false; propertyForm(); };
++document.addEventListener('pointerdown', e=>{if(!$('switcher').contains(e.target)) $('switcher').open=false;});
++document.addEventListener('keydown', e=>{if(e.key==='Escape' && $('switcher').open){$('switcher').open=false;$('switcher').firstElementChild.focus();}});
+ $('cancel').onclick=()=>$('editor').close();
+-$('account').onclick=async()=>{
++accountButton.onclick=async()=>{
+   if (!session) {
+     let caps;try{caps=await request('/v1/home/status');}catch(e){report(e);return;}
+     const sso=caps.sso?[action('Continuer avec PepsID',()=>location.assign(new URL('/v1/pepsid/authorize',api)))]:[];
+@@ -183,17 +194,32 @@ $('form').onsubmit=async e=>{
+   catch(error){let message=$('formError'); if(!message){message=node('p');message.id='formError';message.setAttribute('role','alert');$('fields').append(message);}message.textContent=error.message;}
+   finally { b.disabled=false; }
+ };
+-$('editor').onclose=()=>{$('fields').replaceChildren(); editing=null;};
++$('editor').onclose=()=>{
++  $('fields').replaceChildren();editing=null;
++  if(editorOrigin?.trigger?.isConnected){editorOrigin.trigger.focus();return;}
++  const record=editorOrigin?.recordId && document.querySelector('[data-record-id="'+CSS.escape(editorOrigin.recordId)+'"]');
++  const fallback=record?.querySelector('summary')||[...document.querySelectorAll('main button')].find(b=>b.textContent===editorOrigin?.title && b.checkVisibility())||$('detail');
++  fallback.focus({preventScroll:true});
++};
+ window.addEventListener('storage',()=>{if(!session) reload().catch(report);});
+ const drawWorkspace=install({node,action,field,form,render,report,
+   loggedIn:()=>Boolean(session),
+   chooseHome:h=>{selectHousing(homeKey(h));if(h.archived)showArchived=true;},
+   addHome:()=>propertyForm(),
+-  openDate:(h,v)=>{if(h.role==='reader'){render();return;}if(v)visitForm(h,v);else propertyForm(h);},
++  openDate:(h,v)=>{
++    if(h.role!=='reader'){if(v)visitForm(h,v);else propertyForm(h);return;}
++    const dialog=node('dialog'),body=node('div'),title=node('h2',v?'État des lieux de sortie':'Fin du contrat');
++    dialog.className='reading-dialog';title.id='deadline-title';dialog.setAttribute('aria-labelledby',title.id);
++    body.append(title,node('p',h.name));
++    if(v){body.append(node('p',new Intl.DateTimeFormat('fr',{dateStyle:'full',timeStyle:'short',timeZone:h.zone}).format(new Date(v.at))),node('p',v.note));}
++    else body.append(node('p',new Intl.DateTimeFormat('fr',{dateStyle:'full',timeZone:'UTC'}).format(new Date(h.contractEnd+'T12:00Z'))));
++    const close=action('Fermer',()=>dialog.close());body.append(close);dialog.append(body);document.body.append(dialog);
++    dialog.onclose=()=>{dialog.remove();document.querySelector('.agenda-open')?.focus();};dialog.showModal();
++  },
+   async restore(raw,copy,catalog){if(session)throw Error('Restauration réservée au mode local.');selectHousing(await restoreLocal(raw,catalog,localKey,copy));showArchived=true;await reload();},
+   request,queue,homes:()=>homes,
+   history:async h=>session?(await request(homePath(h,'/book/history'))).items:h.history||[],
+-  logout:async()=>{$('account').click();},
++  logout:async()=>{accountButton.click();},
+   async erase(){
+     if(session){
+       await request('/v1/home/erase','POST',{confirm:'SUPPRIMER PEPSHOME'});
+diff --git a/apps/web/src/home/index.html b/apps/web/src/home/index.html
+index 03ed3df..283187a 100644
+--- a/apps/web/src/home/index.html
++++ b/apps/web/src/home/index.html
+@@ -1,8 +1,30 @@
+-<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#30253a"><title>PepsHome · Mon logement</title><link rel="icon" href="icon.svg"><link rel="stylesheet" href="home.css"></head>
+-<body><a class="skip" href="#detail">Aller au contenu</a>
+-<header><div class="brand"><img src="icon.svg" width="40" height="40" alt=""><b>PepsHome</b></div><div class="tools"><button id="account">Connexion PepsGoal</button><button id="settings">Paramètres</button></div></header>
+-<div class="shell"><aside><nav aria-label="Rubriques" id="areas"></nav><div class="homes"><h2>Mes logements</h2><nav aria-label="Logements" id="list"></nav><button id="add">Ajouter un logement</button><p id="mode"></p></div></aside>
+-<main id="detail" tabindex="-1"></main></div>
+-<p role="alert" id="error"></p>
+-<dialog id="editor" aria-labelledby="title"><form id="form"><h2 id="title"></h2><div id="fields"></div><footer><button type="button" id="cancel">Annuler</button><button type="submit">Enregistrer</button></footer></form></dialog>
+-<script type="module" src="home.js"></script></body></html>
++<!doctype html>
++<html lang="fr">
++<head>
++  <meta charset="utf-8">
++  <meta name="viewport" content="width=device-width, initial-scale=1">
++  <meta name="theme-color" content="#184f41">
++  <title>PepsHome · Mon logement</title>
++  <link rel="icon" href="icon.svg">
++  <link rel="stylesheet" href="home.css">
++</head>
++<body>
++  <a class="skip" href="#detail">Aller au contenu</a>
++  <header>
++    <div class="brand"><img src="icon.svg" width="36" height="36" alt=""><b>PepsHome</b></div>
++    <div class="tools">
++      <details class="housing-switch" id="switcher">
++        <summary><span id="current-home"></span></summary>
++        <div class="housing-menu"><h2>Mes logements</h2><nav aria-label="Logements" id="list"></nav><button id="add">Ajouter un logement</button></div>
++      </details>
++      <button id="settings" aria-label="Paramètres" title="Paramètres"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h8m4 0h4M4 17h3m5 0h8"/><circle cx="14" cy="7" r="2.5"/><circle cx="9" cy="17" r="2.5"/></svg></button>
++    </div>
++  </header>
++  <div class="shell">
++    <aside><nav aria-label="Rubriques" id="areas"></nav></aside>
++    <main id="detail" tabindex="-1"></main>
++  </div>
++  <p role="alert" id="error"></p>
++  <dialog id="editor" aria-labelledby="title"><form id="form"><h2 id="title"></h2><div id="fields"></div><footer><button type="button" id="cancel">Annuler</button><button type="submit">Enregistrer</button></footer></form></dialog>
++  <script type="module" src="home.js"></script>
++</body></html>
+diff --git a/apps/web/src/home/sw.js b/apps/web/src/home/sw.js
+index 31ae2cf..90bedb3 100644
+--- a/apps/web/src/home/sw.js
++++ b/apps/web/src/home/sw.js
+@@ -1,4 +1,4 @@
+-const cacheName='pepshome-shell-0.5.0';
++const cacheName='pepshome-shell-0.6.0';
+ const shell=['./','./index.html','./icon.svg','./maison.svg','./home.css','./home.js','./config.js','./workspace.js','./energy.js','./domain.js','./catalog/sections.json','./documents.js','./connections.js','./offline.js','./layout.js','./privacy.js','./desk.js','./notebook.js','./private-tools.js','./restore.js','./vendor/qr.js','./vendor/scan.js','./vendor/zip.js','./vendor/tesseract.esm.min.js','./vendor/worker.min.js','./vendor/tesseract-core-lstm.wasm.js','./vendor/eng.traineddata.gz','./confirmation.js','./schedule.js'];
+ self.addEventListener('install',event=>event.waitUntil(caches.open(cacheName).then(cache=>cache.addAll(shell))));
+ self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('pepshome-shell-')&&k!==cacheName).map(k=>caches.delete(k))))));
+diff --git a/apps/web/src/home/workspace.js b/apps/web/src/home/workspace.js
+index 03d310d..ce660cd 100644
+--- a/apps/web/src/home/workspace.js
++++ b/apps/web/src/home/workspace.js
+@@ -16,11 +16,22 @@ let area='Accueil', active={'Entretien':'task'}, search='', generation=0, settin
+ const catalog=await fetch(new URL('./catalog/sections.json',import.meta.url)).then(r=>r.json());
+ export function install({node,action,field,form,render,read,write,report,file,attach,request,loggedIn,queue,homes,erase,logout,history:activity,chooseHome,addHome,openDate,restore}) {
+   let pinned=null,coverage=false;
++  const expanded=new Set();
++  function disclosure(key,title,defaultOpen=false){
++    const details=node('details'),head=node('summary',title);
++    details.className='disclosure';details.open=defaultOpen||expanded.has(key);
++    details.append(head);
++    details.addEventListener('toggle',()=>{if(!details.isConnected)return;if(details.open)expanded.add(key);else expanded.delete(key);});
++    return details;
++  }
++  function focusMain(){
++    document.getElementById('detail').focus({preventScroll:true});window.scrollTo(0,0);
++  }
+   const ui={node,action,field,form,render,read,write,file,report,homes,catalog,select,exportFile,confirm:confirmAction,restore:(raw,copy)=>restore(raw,copy,catalog),route};
+   function route({home:h,entry,visit}){
+     chooseHome(h);settings=false;search='';
+     if(!entry){area='Accueil';pinned=null;render();openDate(h,visit);return;}
+-    area=catalog[entry.kind].area;active[area]=entry.kind;pinned={home:h.id,id:entry.id};coverage=false;
++    area=catalog[entry.kind].area;if(area==='Accueil')expanded.add('home-records');active[area]=entry.kind;pinned={home:h.id,id:entry.id};coverage=false;
+     render();document.getElementById('detail').focus({preventScroll:true});window.scrollTo(0,0);
+   }
+   const root=document.documentElement;
+@@ -53,11 +64,11 @@ export function install({node,action,field,form,render,read,write,report,file,at
+     window.scrollTo(0,0);
+   }
+   for(const [i,t] of labels.entries()){
+-    const btn=action(t,()=>navigate(i));
++    const btn=action(t==='Plus'?'Dossiers':t,()=>navigate(i));
+     btn.prepend(symbol(i));
+     nav.append(btn);
+   }
+-  document.getElementById('settings').onclick=()=>{settings=!settings;render();};
++  document.getElementById('settings').onclick=()=>{settings=!settings;document.getElementById('switcher').open=false;render();focusMain();};
+   function exportFile(name,type,content){const a=node('a'),url=URL.createObjectURL(new Blob([content],{type}));a.download=name;a.href=url;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);}
+   function planGraphic(entry,rows){
+     const svg=document.createElementNS(svgNS,'svg'),d=entry.data;svg.setAttribute('viewBox','0 0 '+d.width+' '+d.depth);svg.setAttribute('class','plan');
+@@ -79,30 +90,55 @@ export function install({node,action,field,form,render,read,write,report,file,at
+         if(['decimal','integer','money'].includes(f.type)) el.lastChild.inputMode=f.type==='integer'?'numeric':'decimal';
+       }return el;
+     });
++    if(sec.fields.length>7){
++      const extra=node('details');extra.className='minor-disclosure';
++      extra.append(node('summary','Informations complémentaires'));
++      const essential=new Set(['name','room','category','day','meter','type','status']);
++      for(let i=sec.fields.length-1;i>=0;i--){
++        const f=sec.fields[i];if(f.required||entry.data[f.key]||essential.has(f.key))continue;
++        extra.insertBefore(inputs.splice(i,1)[0],extra.children[1]||null);
++      }
++      if(extra.children.length>1)inputs.push(extra);
++    }
+     if(type==='reading')inputs.unshift(photoReading(ui,home,book.records));
+     form(sec.singular,inputs,async values=>{
+       const data={};for(const f of sec.fields){let v=values.get(f.key).trim();if(['decimal','money'].includes(f.type))v=v.replace(',','.');if(v)data[f.key]=v;}
+       const rows=[...book.records.filter(r=>r.id!==entry.id),{kind:type,id:entry.id,data}];validateBook(rows,catalog);
+-      await write(home,book.version,rows);render();
++      await write(home,book.version,rows);await render();
+     });
+   }
+   function list(pane,home,book){
+     const rows=book.records,secKeys=Object.keys(catalog).filter(k=>catalog[k].area===area);
+     const kind=active[area]||secKeys[0],sec=catalog[kind];
+     const controls=node('div');controls.className='sectionbar';
+-    const [chooser,sel]=select('Rubrique',secKeys.map(k=>[k,catalog[k].label]),kind);controls.append(chooser);
+-    sel.onchange=()=>{pinned=null;coverage=false;active[area]=sel.value;search='';render();};
++    const [chooser,sel]=select('Rubrique',secKeys.map(k=>[k,catalog[k].label]),kind);sel.id='section-picker';controls.append(chooser);
++    sel.onchange=async()=>{pinned=null;coverage=false;active[area]=sel.value;search='';await render();document.getElementById('section-picker')?.focus();};
+     const items=rows.filter(r=>r.kind===kind);
++    const tools=disclosure('tools-'+area+'-'+kind,'Outils de la rubrique');
++    tools.classList.add('minor-disclosure');
++    if(area==='Plus'){
++      const directory=node('section');directory.className='directory';
++      for(const [title,keys] of [['Documents et état des lieux',['document','condition','handover']],['Déménagement',['check','box','moveCost']],['Plans du logement',['layout','furniture']]]){
++        const group=node('div');group.append(node('h2',title));
++        for(const key of keys){
++          const button=action(catalog[key].label,async()=>{active[area]=key;search='';pinned=null;await render();document.getElementById('section-picker')?.focus();});
++          if(kind===key)button.setAttribute('aria-current','true');group.append(button);
++        }
++        directory.append(group);
++      }
++      pane.append(directory);
++    }
++    controls.id='record-tools';controls.tabIndex=-1;
+     if(home.role!=='reader' && kind!=='completion' && (kind!=='profile'||!items.length))controls.append(action('Ajouter · '+sec.singular,()=>editor(kind,{id:crypto.randomUUID(),data:{}},book,home)));
+     if(pinned?.home===home.id)controls.append(action('Afficher toute la rubrique',()=>{pinned=null;render();}));
+-    if(kind==='asset')controls.append(action(coverage?'Afficher tous les équipements':'Équipements à couverture incomplète',()=>{coverage=!coverage;render();}));
+-    if(kind==='box')controls.append(scanBox(ui,home,rows,r=>route({home,entry:r})));
++    if(kind==='asset')tools.append(action(coverage?'Afficher tous les équipements':'Équipements à couverture incomplète',()=>{coverage=!coverage;render();}));
++    if(kind==='box')tools.append(scanBox(ui,home,rows,r=>route({home,entry:r})));
+     if(kind==='moveCost')for(const line of budget(rows))pane.append(node('p',line));
+-    if(area==='Plus'){const pack=node('div');pane.append(action('Préparer un dossier d’intervention',()=>{pack.replaceChildren();intervention(ui,home,rows,pack);}),pack);}
+-    pane.append(controls);const results=node('div');
++    if(area==='Plus'){const pack=node('div');tools.append(action('Préparer un dossier d’intervention',()=>{pack.replaceChildren();intervention(ui,home,rows,pack);}),pack);}
++    pane.append(controls);const results=node('div');results.className='records';
+     const lookup=v=>rows.find(r=>r.id===v)?.data.name||v;
+     if(home.role!=='reader' && kind==='reading'){
+-      controls.append(action('Importer un CSV',()=>{
++      tools.append(action('Importer un CSV',()=>{
+         const input=field('csv','Fichier CSV (1 Mo maximum)','file','',true);input.lastChild.accept='.csv,text/csv';
+         const preview=node('div');preview.setAttribute('role','status');let batch=null;
+         input.lastChild.onchange=async()=>{batch=null;try{
+@@ -116,7 +152,7 @@ export function install({node,action,field,form,render,read,write,report,file,at
+           if(batch.added.length)await write(home,book.version,[...rows,...batch.added]);render();},'Confirmer l’import');
+       }));
+     }
+-    if(kind==='asset' && items.length)controls.append(action('Exporter pour l’assurance (PDF)',()=>{
++    if(kind==='asset' && items.length)tools.append(action('Exporter pour l’assurance (PDF)',()=>{
+       const report=node('section');report.id='insurance-print';report.append(node('h1','Inventaire assurance'),node('p',home.name+' · '+new Date().toLocaleDateString('fr')));
+       for(const r of matching()){const a=node('article');a.append(node('h2',r.data.name));for(const f of sec.fields)if(f.key!=='name'&&r.data[f.key])a.append(node('p',f.label+' · '+(f.type.startsWith('ref:')?lookup(r.data[f.key]):r.data[f.key])));report.append(a);}
+       document.getElementById('insurance-print')?.remove();document.body.append(report);window.print();
+@@ -124,16 +160,28 @@ export function install({node,action,field,form,render,read,write,report,file,at
+     if(items.length){
+       const label=field('query','Rechercher dans '+sec.label.toLowerCase(),'search',search);controls.append(label);
+       label.lastChild.oninput=e=>{search=e.target.value;cards();};
+-      controls.append(action('Exporter en CSV',()=>{
++      tools.append(action('Exporter en CSV',()=>{
+         const esc=v=>'"'+(/^[=+@-]/.test(String(v).trimStart())?"'":'')+String(v).replaceAll('"','""')+'"';
+         const cells=r=>sec.fields.map(f=>f.type.startsWith('ref:')?lookup(r.data[f.key]||''):r.data[f.key]||'');
+         const lines=[sec.fields.map(f=>f.label),...matching().map(cells)];exportFile('PepsHome-'+kind+'.csv','text/csv;charset=utf-8','\ufeff'+lines.map(l=>l.map(esc).join(';')).join('\r\n'));
+       }));
+     }
+     function matching(){return items.filter(r=>(pinned?.home!==home.id||pinned.id===r.id)&&(!coverage||kind!=='asset'||gaps(r).length)).filter(r=>Object.values(r.data).some(v=>lookup(v).toLocaleLowerCase('fr').includes(search.toLocaleLowerCase('fr'))));}
+-    function cards(){results.replaceChildren();if(!matching().length) results.append(node('p',items.length?'Aucun résultat.':'Aucune fiche pour ce logement.'));
++    function cards(){results.replaceChildren();if(!matching().length){
++      const empty=node('div');empty.className='empty-records';
++      empty.append(node('h3',items.length?'Aucun résultat':sec.label),node('p',items.length?'Modifiez votre recherche ou vos filtres.':'Aucune fiche dans cette rubrique pour '+home.name+'.'));
++      results.append(empty);
++    }
+       for(const r of matching()){
+-        const d=r.data,card=node('article');card.append(node('h3',d.name||lookup(d.meter)+' · '+d.day));const dl=node('dl');
++        const d=r.data,record=node('article');record.className='record';record.dataset.recordId=r.id;
++        const title=d.name||lookup(d.meter)+' · '+d.day;
++        const body=disclosure('record-'+home.id+'-'+r.id,title,pinned?.home===home.id && pinned.id===r.id);
++        const heading=node('h3');heading.textContent=title;
++        const summary=body.firstElementChild;summary.replaceChildren(heading);
++        const metadata=[d.room&&lookup(d.room),d.status,d.day,d.unit,d.category,d.type].filter(Boolean).slice(0,2).join(' · ');
++        if(metadata)summary.append(node('span',metadata));
++        body.className='record-detail';record.append(body);
++        const card=node('div');card.className='record-content';body.append(card);const dl=node('dl');
+         for(const f of sec.fields){if(d[f.key]&&f.key!=='name')dl.append(node('dt',f.label),node('dd',f.type.startsWith('ref:')?lookup(d[f.key]):d[f.key]));} card.append(dl);
+         if(kind==='meter'){
+           card.append(node('small','Identifiant CSV · '+r.id));
+@@ -255,10 +303,10 @@ export function install({node,action,field,form,render,read,write,report,file,at
+         if(kind==='task'){if(rows.some(e=>e.kind==='completion'&&e.data.task===r.id&&e.data.day===d.day))card.append(node('p','Tâche validée'));
+           else if(home.role!=='reader')card.append(action('Valider la réalisation',async()=>{await write(home,book.version,completeTask(rows,r,today,loggedIn()?queue.user:'Sur cet appareil'));render();}));}
+         if(home.role!=='reader' && kind!=='completion')card.append(action('Modifier',()=>editor(kind,r,book,home)));
+-        if(home.role!=='reader')card.append(action('Supprimer',async()=>{if(await confirmAction('Supprimer cette fiche ?')){const next=rows.filter(e=>e.id!==r.id);validateBook(next,catalog);await write(home,book.version,next);render();}}));results.append(card);
++        if(home.role!=='reader')card.append(action('Supprimer',async()=>{if(await confirmAction('Supprimer cette fiche ?')){const next=rows.filter(e=>e.id!==r.id);validateBook(next,catalog);await write(home,book.version,next);render();}}));results.append(record);
+       }
+     }
+-    cards();pane.append(results);
++    if(tools.children.length>1)pane.append(tools);cards();pane.append(results);
+   }
+   return async function draw(pane,h,showVisits){
+     const seq=++generation;
+@@ -271,17 +319,20 @@ export function install({node,action,field,form,render,read,write,report,file,at
+       const housing=node('article');housing.append(node('h2','Logement actif'));
+       const all=homes();if(all.length){
+         const [l,s]=select('Changer de logement',all.map((x,i)=>[String(i),x.name+(x.archived?' · archivé':'')]),String(all.indexOf(h)));
+-        s.onchange=()=>{chooseHome(all[Number(s.value)]);pinned=null;render();};housing.append(l);
++        s.id='housing-picker';s.onchange=async()=>{chooseHome(all[Number(s.value)]);pinned=null;await render();document.getElementById('housing-picker')?.focus();};housing.append(l);
+       }
+       housing.append(action('Créer un logement',addHome));pane.append(housing);
++      const appearance=node('article');appearance.append(node('h2','Apparence et lecture'));pane.append(appearance);
+       const comfort=node('label','Lecture confort'),toggle=node('input');toggle.type='checkbox';toggle.checked=root.dataset.comfort==='true';
+-      toggle.onchange=()=>{localStorage.setItem('pepshome.comfort',String(toggle.checked));theme();};comfort.prepend(toggle);pane.append(comfort);
+-      if(!loggedIn())restorePanel(ui,pane);
++      toggle.onchange=()=>{localStorage.setItem('pepshome.comfort',String(toggle.checked));theme();};comfort.prepend(toggle);appearance.append(comfort);
++
+       for(const [k,title,choices] of [['theme','Apparence',['Système','Clair','Sombre']],['accent','Couleur d’accent',['Lagune','Terre cuite','Encre']]]){
+         const [l,s]=select(title,choices.map(v=>[v,v]),localStorage.getItem('pepshome.'+k)||choices[0]);
+-        s.onchange=()=>{localStorage.setItem('pepshome.'+k,s.value);theme();};pane.append(l);
++        s.onchange=()=>{localStorage.setItem('pepshome.'+k,s.value);theme();};appearance.append(l);
+       }
+-      privacy(pane,{node,action,form,field,request,loggedIn,homes,read,file,erase,logout,render});
++      const storage=disclosure('backup','Sauvegarde et données');pane.append(storage);
++      if(!loggedIn())restorePanel(ui,storage);
++      privacy(storage,{node,action,form,field,request,loggedIn,homes,read,file,erase,logout,render});
+       if(loggedIn()){
+         const privacy=node('article');privacy.append(node('h2','Compte PepsID · Peps Suite'));pane.append(privacy);
+         const dashboard=node('a','Ouvrir mon tableau Peps Suite');dashboard.href='../suite/';privacy.append(dashboard);
+@@ -293,53 +344,64 @@ export function install({node,action,field,form,render,read,write,report,file,at
+         if(prefs.homeSummary){const summary=await request('/v1/suite/summary');
+           privacy.append(node('p',summary.home?summary.home.tasksDue+' tâches dues · '+summary.home.warrantiesNear+' garanties à échéance sous 30 jours':'Résumé indisponible.'));}
+       }
+-      const c=node('article');c.append(node('h2','Mises à jour'),node('p','Version web · 0.5.0'));
++      const c=node('article');c.append(node('h2','Mises à jour'),node('p','Version web · 0.6.0'));
+       const a=node('a','Consulter les versions de PepsHome');a.href='https://github.com/CorbetQ/PepsHome/releases';c.append(a);pane.append(c);return;
+     }
+-    const hero=node('div');hero.className='hero';const text=node('div');
+-    if(h)text.append(node('p',h.name));
+-    text.append(node('h1',area==='Accueil'?'Mon logement':area));
+-    const descriptions=['Vos pièces, vos échéances et votre déménagement.','Relevés, tarifs et factures du logement.','Équipements, garanties et consommables.','Interventions, rappels et tâches à venir.','Documents, cartons et plans du logement.'];
+-    text.append(node('p',descriptions[labels.indexOf(area)]));
+-    hero.append(text);
++    const hero=node('div');hero.className='hero';
++    const intro=node('div');const index=labels.indexOf(area);
++    const currentArea=area==='Plus'?'Dossiers':area;
++    if(area==='Accueil' && h){
++      intro.append(node('p',new Intl.DateTimeFormat('fr',{weekday:'long',day:'numeric',month:'long',timeZone:h.zone}).format(new Date())),node('h1',h.name));
++    }else if(h){intro.append(node('p',h.name),node('h1',currentArea));}
++    else intro.append(node('h1','Mon logement'));
++    hero.append(intro);
+     if(area==='Accueil'){
+       const illustration=node('img');illustration.src='maison.svg';illustration.alt='';hero.append(illustration);
+-    }else hero.append(symbol(labels.indexOf(area)));
++    }else hero.append(symbol(index));
+     pane.append(hero);
+     if(!h){
+       const empty=node('article');empty.className='welcome';
+-      empty.append(node('h2','Aucun logement enregistré'),node('p','Créez un dossier pour réunir vos pièces, vos compteurs et vos rendez-vous.'));
+-      const start=action('Créer mon premier dossier',()=>document.getElementById('add').click());
++      empty.append(node('h2','Aucun logement enregistré'),node('p','Créez un logement pour retrouver ses échéances, son inventaire et ses documents.'));
++      const start=action('Ajouter un logement',addHome);
+       start.className='primary';empty.append(start);pane.append(empty);return;
+     }
+-    if(area==='Accueil'){
+-      pane.append(node('h2','Accès rapides'));
+-      const shortcuts=node('div');shortcuts.className='shortcuts';
+-      for(const [index,title,section] of [[1,'Mes compteurs','meter'],[2,'Mes équipements','asset'],[3,'Mon entretien','task']]){
+-        const button=action(title,()=>navigate(index,section));
+-        button.prepend(symbol(index));shortcuts.append(button);
+-      }
+-      pane.append(shortcuts);
+-    }
+     try {const book=await read(h);if(seq!==generation)return;
+-      if(area==='Accueil')desk(ui,h,book.records,pane);
+-      if(area==='Accueil'){const stats=node('div');stats.className='stats';for(const [kind,title] of [['room','Pièces'],['asset','Équipements'],['meter','Compteurs']]){
+-        const tile=node('div');tile.className='stat';tile.append(node('strong',book.records.filter(r=>r.kind===kind).length),node('span',title));stats.append(tile);}const month=new Intl.DateTimeFormat('sv-SE',{timeZone:h.zone}).format(new Date()).slice(0,7);
+-        const cost=confirmedCost(book.records,month);if(cost!==null){const tile=node('div');tile.className='stat';tile.append(node('strong',new Intl.NumberFormat('fr',{style:'currency',currency:'EUR'}).format(cost/100)),node('span','Facturation confirmée du mois'));stats.append(tile);}pane.append(stats);}
++      if(area==='Accueil'){
++        desk(ui,h,book.records,pane);
++        pane.append(node('h2','Accès rapides'));
++        const shortcuts=node('div');shortcuts.className='shortcuts';
++        for(const [i,title,section,unit] of [[1,'Mes compteurs','meter','compteur'],[2,'Mes équipements','asset','équipement'],[3,'Mon entretien','task','tâche']]){
++          const count=book.records.filter(r=>r.kind===section).length;
++          const button=action(title,()=>navigate(i,section));
++          button.setAttribute('aria-label',title);
++          button.replaceChildren(symbol(i),node('strong',title),node('span',count+' '+unit+(count>1?'s':'')));shortcuts.append(button);
++        }
++        pane.append(shortcuts);
++        const month=civilToday(h).slice(0,7),cost=confirmedCost(book.records,month);
++        if(cost!==null)pane.append(node('p','Énergie facturée ce mois · '+new Intl.NumberFormat('fr',{style:'currency',currency:'EUR'}).format(cost/100)));
++      }
+       if(book.status){
+         pane.append(node('p',book.status));
+         if(book.status.startsWith('Conflit'))pane.append(action('Exporter les modifications locales',()=>exportFile('PepsHome-conflit.json','application/json',JSON.stringify(book.records,null,2))),
+           action('Reprendre la version serveur',async()=>{if(await confirmAction('Abandonner les modifications locales de ce dossier ?')){await queue.discard(h.id);render();}}));
+         else if(loggedIn())pane.append(action('Synchroniser maintenant',async()=>{await queue.reconnect();render();}));
+       }
+-      if(area==='Accueil')pane.append(action('Historique du logement',async()=>{
++      const recordsPane=area==='Accueil'?disclosure('home-records','Pièces et fiche du logement'):pane;
++      if(area==='Accueil'){
++        pane.append(recordsPane);
++        const move=disclosure('home-move','Déménagement et rendez-vous');pane.append(move);showVisits(move);
++        const history=disclosure('home-history','Historique du logement');pane.append(history);
++        const loadHistory=async()=>{
+         const entries=await activity(h),panel=node('article');panel.append(node('h3','Historique du logement'));
+         if(!entries.length)panel.append(node('p','Aucune modification enregistrée.'));
+-        for(const e of [...entries].reverse())panel.append(node('p',new Date(e.at).toLocaleString('fr')+' · '+e.action+' · '+e.name+' · '+e.differences.map(s=>{const [key,detail]=s.split(' · ');return (catalog[e.kind]?.fields.find(f=>f.key===key)?.label||key)+(detail?' · '+detail:'');}).join(', ')));pane.append(panel);
+-      }));
+-      list(pane,h,book);
++        for(const e of [...entries].reverse())panel.append(node('p',new Date(e.at).toLocaleString('fr')+' · '+e.action+' · '+e.name+' · '+e.differences.map(s=>{const [key,detail]=s.split(' · ');return (catalog[e.kind]?.fields.find(f=>f.key===key)?.label||key)+(detail?' · '+detail:'');}).join(', ')));history.append(panel);
++        };
++        const fetchHistory=()=>{if(history.open && !history.querySelector('article'))loadHistory().catch(report);};
++        history.addEventListener('toggle',fetchHistory);
++      }
++      list(recordsPane,h,book);
+       if(area==="Plus" && loggedIn() && !h.share)connections(pane,h,{node,action,form,field,request,render});
+     }catch(e){if(seq===generation){report(e);pane.append(action('Réessayer',()=>render()));}}
+-    if(seq===generation && area==='Accueil')showVisits();
++
+   };
+ }
+-- 
+2.56.1
+
+
+From 50c9c319672077e9b97540c5dc36711d128255c5 Mon Sep 17 00:00:00 2001
+From: Quentin Corbet <qcorbet@gmail.com>
+Date: Sat, 5 Dec 2026 21:34:30 +0000
+Subject: [PATCH 9/9] =?UTF-8?q?Conserve=20les=20dates=20lisibles=20sur=20?=
+ =?UTF-8?q?=C3=A9cran=20=C3=A9troit=20avec=20texte=20agrandi?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ apps/web/src/home/home.css | 9 +++++++++
+ 1 file changed, 9 insertions(+)
+
+diff --git a/apps/web/src/home/home.css b/apps/web/src/home/home.css
+index 48d0af2..35984b0 100644
+--- a/apps/web/src/home/home.css
++++ b/apps/web/src/home/home.css
+@@ -96,3 +96,12 @@ svg.plan{width:100%;max-height:260px;background:var(--soft)}meter{display:block;
+ @media(forced-colors:active){button[aria-current],button[aria-expanded=true]{outline:2px solid Highlight}select{appearance:auto}}
+ @media print{body:has(#insurance-print)>*:not(#insurance-print){display:none!important}#insurance-print{display:block;color:#111;background:white}#insurance-print article{break-inside:avoid}#insurance-print p{color:#222}#insurance-print img{max-width:100%;max-height:62vh;object-fit:contain}}
+ .reading-dialog>div{padding:20px}.reading-dialog h2{margin-top:0}
++.schedule-dialog{max-width:calc(100vw - 12px)}
++.month-strip strong{min-width:0;overflow-wrap:anywhere;text-align:center}
++@media(max-width:420px){
++ .schedule-dialog{width:calc(100vw - 12px)}
++ .schedule-body{padding-inline:6px}
++ .month-grid button{min-width:0;padding-inline:0;white-space:nowrap;font-variant-numeric:tabular-nums}
++ .month-strip{gap:4px}
++ .month-strip button{flex:none;padding-inline:8px;min-width:44px}
++}
 -- 
 2.56.1
 

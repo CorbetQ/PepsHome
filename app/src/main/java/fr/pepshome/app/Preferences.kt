@@ -18,22 +18,24 @@ import kotlinx.coroutines.launch
 import java.io.File
 
 @Composable
-fun Preferences(theme: String, setTheme: (String)->Unit, accent: String, setAccent: (String)->Unit) {
+fun AppearanceOptions(theme: String, setTheme: (String)->Unit, accent: String, setAccent: (String)->Unit) {
+    PreferenceOptions("Apparence",listOf("Système","Clair","Sombre"),theme,setTheme)
+    PreferenceOptions("Couleur d’accent",listOf("Lagune","Terre cuite","Encre"),accent,setAccent)
+}
+
+@Composable
+fun Preferences() {
     val context=LocalContext.current
     val scope=rememberCoroutineScope()
     var checking by remember { mutableStateOf(false) }
     var release by remember { mutableStateOf<Delivery?>(null) }
     var apk by remember { mutableStateOf<File?>(null) }
     var status by remember { mutableStateOf("") }
-    Text("Paramètres",style=MaterialTheme.typography.headlineMedium,modifier=Modifier.semantics { heading() })
     val prefs=remember{context.getSharedPreferences("appearance",android.content.Context.MODE_PRIVATE)}
     var quietStart by remember{mutableIntStateOf(prefs.getInt("quietStart",21))}
     var quietEnd by remember{mutableIntStateOf(prefs.getInt("quietEnd",8))}
     val notifications=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()){granted->status=if(granted)"Notifications autorisées." else "Notifications désactivées dans les réglages Android."}
-    PreferenceOptions("Apparence",listOf("Système","Clair","Sombre"),theme,setTheme)
-    PreferenceOptions("Couleur d’accent",listOf("Lagune","Terre cuite","Encre"),accent,setAccent)
-    AtelierPanel(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp)){
-        Text("Rappels d’entretien",style=MaterialTheme.typography.titleMedium)
+    Disclosure("Notifications et rappels") {
         if(android.os.Build.VERSION.SDK_INT>=33)AtelierLink(onClick={notifications.launch(android.Manifest.permission.POST_NOTIFICATIONS)}){Text("Autoriser les notifications")}
         listOf(true,false).forEach{start->
             val value=if(start)quietStart else quietEnd
@@ -43,9 +45,8 @@ fun Preferences(theme: String, setTheme: (String)->Unit, accent: String, setAcce
                 prefs.edit().putInt(if(start) "quietStart" else "quietEnd", h).apply()
             }
         }
-    }}
-    AtelierPanel(Modifier.fillMaxWidth()) { Column(Modifier.padding(18.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
-        Text("Mises à jour",style=MaterialTheme.typography.titleLarge)
+    }
+    Disclosure("Mises à jour") {
         Text("Version installée · "+BuildConfig.VERSION_NAME)
         AtelierButton(enabled=!checking,onClick={
             checking=true; release=null; apk=null; status="Recherche en cours…"
@@ -75,7 +76,7 @@ fun Preferences(theme: String, setTheme: (String)->Unit, accent: String, setAcce
                 }
             } catch(e:Exception){status="Impossible d’ouvrir l’installateur."}
         }) {Text("Installer la mise à jour")} }
-    } }
+    }
 }
 @Composable
 private fun PreferenceOptions(label:String,values:List<String>,selected:String,choose:(String)->Unit) {
@@ -96,7 +97,6 @@ fun AccountSettings(store:AccountStore){
     val pending by remember(store){store.syncState()}.collectAsState(emptyList())
     var discard by remember{mutableStateOf<CachedRow?>(null)}
     LaunchedEffect(store){try{consent=store.summaryConsent()}catch(e:Exception){message=e.localizedMessage.orEmpty()}}
-    Text("Compte et synchronisation",style=MaterialTheme.typography.titleLarge)
     Text(if(pending.isEmpty())"Modifications synchronisées" else pending.size.toString()+" modifications en attente")
     AtelierOutline(onClick={scope.launch{try{store.flush();store.reload();message="Actualisation terminée."}catch(e:Exception){message=e.localizedMessage.orEmpty()}}}){Text("Synchroniser maintenant")}
     pending.filter{it.conflict}.forEach {row->AtelierLink(onClick={discard=row}){Text("Résoudre le conflit · "+row.kind+" "+row.id.take(8))} }
