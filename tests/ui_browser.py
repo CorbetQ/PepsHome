@@ -19,7 +19,7 @@ with sync_playwright() as pw:
  click('Inventaire');click('Ajouter · Équipement');p.get_by_label('Nom de l’équipement').fill('Fauteuil');p.get_by_role('combobox',name='Pièce',exact=True).select_option(label='Salon');click('Enregistrer')
  p.get_by_role('heading',name='Fauteuil').wait_for()
  click('Énergie');click('Ajouter · Compteur');p.get_by_label('Nom du compteur').fill('Eau');p.get_by_label('Énergie et unité').select_option('Eau · m³');click('Enregistrer')
- p.get_by_role('combobox',name='Rubrique',exact=True).select_option('reading');click('Ajouter · Relevé');p.get_by_role('combobox',name='Compteur',exact=True).select_option(label='Eau');p.get_by_label('Date du relevé').fill('2026-03-20');p.get_by_label('Heure locale').fill('09:30');p.get_by_label('Index cumulé').fill('100');click('Enregistrer')
+ p.get_by_role('combobox',name='Rubrique',exact=True).select_option('reading');click('Ajouter · Relevé');p.get_by_role('combobox',name='Compteur',exact=True).select_option(label='Eau');p.get_by_role('textbox',name='Date du relevé',exact=True).fill('2026-03-20');p.get_by_role('textbox',name='Heure locale',exact=True).fill('09:30');p.get_by_label('Index cumulé').fill('100');click('Enregistrer')
  click('Entretien');click('Ajouter · Tâche');p.get_by_label('Tâche à effectuer').fill('Filtre');p.get_by_label('Échéance',exact=True).fill('2026-03-31');p.get_by_label('Récurrence').select_option('Chaque mois');p.get_by_role('combobox',name='Intervention',exact=True).select_option('Professionnel');click('Enregistrer');click('Valider la réalisation');p.get_by_text('2026-04-30',exact=True).wait_for()
  click('Paramètres');p.get_by_label('Apparence').select_option('Sombre');p.get_by_label('Couleur d’accent').select_option('Encre');scan('mobile/paramètres sombres')
  click('Plus');click('Ajouter · Document');p.get_by_label('Titre',exact=True).fill('Bail');p.get_by_label('Classement').select_option('Bail');click('Enregistrer');click('Consulter la pièce jointe')
@@ -39,5 +39,19 @@ with sync_playwright() as pw:
  for width in [320,390,768,1280]:
   p.set_viewport_size({'width':width,'height':844})
   assert p.evaluate('document.documentElement.scrollWidth <= innerWidth'),width
+ click('Ajouter un logement')
+ p.get_by_role('textbox',name='Fin de contrat',exact=True).fill('2028-02-01')
+ p.get_by_role('button',name='Calendrier · Fin de contrat').click()
+ click('mardi 29 février 2028')
+ click('Choisir')
+ assert p.get_by_role('textbox',name='Fin de contrat',exact=True).input_value()=='2028-02-29'
+ scan('formulaire de logement')
+ click('Annuler')
+ click('Archiver')
+ scan('confirmation')
+ safe=p.get_by_role('dialog').get_by_role('button',name='Annuler')
+ assert safe.evaluate('e=>document.activeElement===e')
+ p.keyboard.press('Escape')
+ assert not p.get_by_role('dialog').count()
  assert not errors,errors
  print('Parcours persistants et accessibilité automatisée OK.')

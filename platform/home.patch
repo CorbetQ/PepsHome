@@ -1,7 +1,7 @@
 From fc974a8d5fd26ef0b2288a6fad7eedc1a5e9e77e Mon Sep 17 00:00:00 2001
 From: Quentin Corbet <qcorbet@gmail.com>
 Date: Sat, 5 Dec 2026 07:39:57 +0000
-Subject: [PATCH 1/5] Ajoute les logements et le planning de sortie aux comptes
+Subject: [PATCH 1/6] Ajoute les logements et le planning de sortie aux comptes
  PepsGoal
 
 ---
@@ -4271,7 +4271,7 @@ index 0c258c8..d376bcd 100644
 From c66e0f63458ca30e8bfedffef29c79808eeb90ab Mon Sep 17 00:00:00 2001
 From: Quentin Corbet <qcorbet@gmail.com>
 Date: Sat, 5 Dec 2026 08:30:51 +0000
-Subject: [PATCH 2/5] =?UTF-8?q?Int=C3=A8gre=20les=20dossiers=20Home,=20les?=
+Subject: [PATCH 2/6] =?UTF-8?q?Int=C3=A8gre=20les=20dossiers=20Home,=20les?=
  =?UTF-8?q?=20comptes=20PepsID=20et=20le=20partage=20Peps=20Suite?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
@@ -39052,7 +39052,7 @@ index 90d6d34..c575656 100644
 From 9a20b76e5bde9a4c2c2f17cedd40721473c2e503 Mon Sep 17 00:00:00 2001
 From: Quentin Corbet <qcorbet@gmail.com>
 Date: Sat, 5 Dec 2026 08:33:40 +0000
-Subject: [PATCH 3/5] =?UTF-8?q?Pr=C3=A9sente=20les=20r=C3=A9sum=C3=A9s=20p?=
+Subject: [PATCH 3/6] =?UTF-8?q?Pr=C3=A9sente=20les=20r=C3=A9sum=C3=A9s=20p?=
  =?UTF-8?q?riv=C3=A9s=20dans=20le=20tableau=20Peps=20Suite?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
@@ -39250,7 +39250,7 @@ index 828df87..2f4080e 100644
 From 7f0e3762e381fecec6beac9bdaaa27a99bbed36a Mon Sep 17 00:00:00 2001
 From: Quentin Corbet <qcorbet@gmail.com>
 Date: Sat, 5 Dec 2026 08:46:31 +0000
-Subject: [PATCH 4/5] =?UTF-8?q?Applique=20la=20nouvelle=20identit=C3=A9=20?=
+Subject: [PATCH 4/6] =?UTF-8?q?Applique=20la=20nouvelle=20identit=C3=A9=20?=
  =?UTF-8?q?illustr=C3=A9e=20au=20module=20web=20PepsHome?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
@@ -39530,7 +39530,7 @@ index 8025607..18e991c 100644
 From f0feefdd157cc655615e75ade6129c6ebd5d20c6 Mon Sep 17 00:00:00 2001
 From: Quentin Corbet <qcorbet@gmail.com>
 Date: Sat, 5 Dec 2026 08:48:04 +0000
-Subject: [PATCH 5/5] =?UTF-8?q?Pr=C3=A9serve=20le=20contraste=20du=20titre?=
+Subject: [PATCH 5/6] =?UTF-8?q?Pr=C3=A9serve=20le=20contraste=20du=20titre?=
  =?UTF-8?q?=20pendant=20les=20transitions?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
@@ -39553,6 +39553,395 @@ index 5babc15..c50ad6c 100644
    .hero,dialog[open],.preferences > h1 { animation:open-page .22s ease-out; }
    button { transition:background-color .15s, border-color .15s, transform .15s; }
    .shortcuts button:active,button.primary:active { transform:translateY(2px); }
+-- 
+2.56.1
+
+
+From 63e5d34c6d448cb39e7cc0a965ec2a883f02f33c Mon Sep 17 00:00:00 2001
+From: Quentin Corbet <qcorbet@gmail.com>
+Date: Sat, 5 Dec 2026 09:30:00 +0000
+Subject: [PATCH 6/6] =?UTF-8?q?=C3=89tend=20l=E2=80=99identit=C3=A9=20Peps?=
+ =?UTF-8?q?Home=20aux=20formulaires=20et=20confirmations=20du=20module=20w?=
+ =?UTF-8?q?eb?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ apps/web/src/home/confirmation.js |  37 +++++++++++
+ apps/web/src/home/home.css        |  73 +++++++++++++++++++++
+ apps/web/src/home/home.js         |  16 +++--
+ apps/web/src/home/privacy.js      |   5 +-
+ apps/web/src/home/schedule.js     | 103 ++++++++++++++++++++++++++++++
+ apps/web/src/home/sw.js           |   4 +-
+ apps/web/src/home/workspace.js    |   7 +-
+ 7 files changed, 232 insertions(+), 13 deletions(-)
+ create mode 100644 apps/web/src/home/confirmation.js
+ create mode 100644 apps/web/src/home/schedule.js
+
+diff --git a/apps/web/src/home/confirmation.js b/apps/web/src/home/confirmation.js
+new file mode 100644
+index 0000000..e18af5b
+--- /dev/null
++++ b/apps/web/src/home/confirmation.js
+@@ -0,0 +1,37 @@
++export function confirmAction(question) {
++  const trigger = document.activeElement;
++  const dialog = document.createElement('dialog');
++  dialog.className = 'confirmation';
++  const form = document.createElement('form');
++  form.method = 'dialog';
++  const title = document.createElement('h2');
++  title.id = 'confirmation-title';
++  title.textContent = 'Confirmer l’action';
++  const details = document.createElement('p');
++  details.id = 'confirmation-question';
++  details.textContent = question;
++  dialog.setAttribute('aria-labelledby', title.id);
++  dialog.setAttribute('aria-describedby', details.id);
++  const buttons = document.createElement('footer');
++  for (const [label, value] of [['Annuler','cancel'], ['Confirmer','confirm']]) {
++    const button = document.createElement('button');
++    button.value = value;
++    button.textContent = label;
++    button.className = value === 'confirm' ? 'primary' : 'secondary';
++    if (value === 'confirm' && /^(Supprimer|Abandonner|Révoquer)/u.test(question)) button.classList.add('danger');
++    button.autofocus = value === 'cancel';
++    buttons.append(button);
++  }
++  form.append(title, details, buttons);
++  dialog.append(form);
++  document.body.append(dialog);
++  return new Promise(resolve => {
++    dialog.addEventListener('close', () => {
++      const confirmed = dialog.returnValue === 'confirm';
++      dialog.remove();
++      if (trigger?.isConnected) trigger.focus();
++      resolve(confirmed);
++    }, {once: true});
++    dialog.showModal();
++  });
++}
+diff --git a/apps/web/src/home/home.css b/apps/web/src/home/home.css
+index c50ad6c..7645b1b 100644
+--- a/apps/web/src/home/home.css
++++ b/apps/web/src/home/home.css
+@@ -104,3 +104,76 @@ input,select,textarea { border-color:var(--muted); }
+   .stat { overflow-wrap:anywhere; }
+   .stat:nth-child(4) { grid-column:1/-1; }
+ }
++
++/* La tranche colorée identifie le dossier jusque dans les fiches et les outils. */
++main article,.panel,dialog { border-radius:3px 14px 14px 3px; }
++main article,.panel {
++  border-color:var(--edge);
++  background:linear-gradient(90deg,var(--tab,var(--sky)) 0 56px,transparent 56px) top left / 100% 4px no-repeat,var(--paper);
++  padding:20px;
++}
++main h3,dialog h2 { font-family:Georgia,"Times New Roman",serif; }
++main article h3 { font-size:1.35rem; }
++main article button,.sectionbar button,dialog button,.links button {
++  min-height:48px; border-radius:3px 10px 10px 3px;
++}
++main article button:not(.primary),.links button { border-color:var(--edge); }
++.sectionbar { border-block:1px solid var(--edge); padding:8px 0; margin:16px 0; }
++dl { gap:0 12px; }
++dt,dd { border-bottom:1px solid var(--edge); padding-block:6px; }
++main details { margin:12px 0; padding:0 12px; border-inline-start:4px solid var(--tab,var(--mint)); }
++summary { cursor:pointer; padding:12px 0; font-weight:bold; }
++input,select,textarea { min-height:48px; border-radius:4px 9px 9px 4px; padding:10px 12px; }
++label { gap:6px; color:var(--ink); }
++label:has(> input[type=checkbox]) { display:flex; align-items:center; gap:12px; min-height:48px; cursor:pointer; }
++input[type=checkbox] {
++  appearance:none; flex:none; width:24px; height:24px; min-height:0; margin:0;
++  padding:0; border:1.5px solid var(--muted); border-radius:5px; background:var(--paper);
++}
++input[type=checkbox]:checked { background:var(--mint); border-color:var(--plum); }
++input[type=checkbox]:checked::after {
++  content:""; display:block; width:6px; height:12px; margin:2px 0 0 7px;
++  border:solid var(--plum); border-width:0 2px 2px 0; transform:rotate(45deg);
++}
++input[type=file]::file-selector-button {
++  background:var(--soft); color:var(--ink); border:1px solid var(--edge); border-radius:4px;
++  padding:7px; margin-inline-end:9px; font:inherit;
++}
++select { appearance:none; background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);
++  background-position:calc(100% - 17px) center,calc(100% - 12px) center;
++  background-size:5px 5px; background-repeat:no-repeat; padding-inline-end:32px; }
++@supports (appearance:base-select) {
++  select,::picker(select) { appearance:base-select; }
++  select { background-image:none; padding-inline-end:12px; }
++  ::picker(select) { color:var(--ink); background:var(--paper); border:1px solid var(--muted);
++    border-top:4px solid var(--accent); border-radius:3px 10px 10px 3px; }
++  option { min-height:44px; padding:8px 12px; }
++  option:checked,option:focus-visible { background:var(--soft); color:var(--ink); }
++}
++dialog { padding:0; border-color:var(--muted); }
++dialog form>h2:first-child { margin:0; padding:16px 20px; color:var(--cream); background:var(--plum); border-top:5px solid var(--coral); }
++dialog #fields,dialog.confirmation form>p { padding:4px 20px; }
++dialog footer { background:var(--paper); padding:12px 20px; border-top:1px solid var(--edge); margin:10px 0 0; }
++dialog .secondary { background:var(--paper); color:var(--accent); border:1px solid var(--edge); }
++#formError:not(:empty),[role=alert]:not(:empty) { border-left:4px solid #944b56; border-radius:4px; }
++@media(prefers-reduced-motion:no-preference) { dialog[open] { animation:open-page .18s ease-out; } }
++@media(forced-colors:active) { input[type=checkbox] { appearance:auto; } input[type=checkbox]::after { display:none!important; } }
++.schedule-field { display:flex; flex-wrap:wrap; align-items:end; gap:4px 8px; margin:10px 0; }
++.schedule-field label { flex:1 1 11rem; margin:0; }
++.schedule-field button { min-height:48px; }
++.schedule-body { padding:14px 18px; }
++.month-strip { display:flex; align-items:center; justify-content:space-between; gap:8px; }
++.month-strip strong { font-family:Georgia,serif; font-size:1.2rem; }
++.month-grid { display:grid;grid-template-columns:repeat(7,minmax(0,1fr));margin-top:8px;text-align:center; }
++.month-grid small { padding:4px 0; }
++.month-grid button { min-height:44px; padding:2px; border-color:transparent; color:var(--ink); }
++.month-grid button[aria-pressed=true] { background:var(--plum); color:var(--cream); border-color:var(--coral); }
++meter { display:block; appearance:none; width:100%; height:.65rem; margin:.4rem 0; border:none;
++  background:var(--soft); border-radius:3px; }
++meter::-webkit-meter-bar { background:var(--soft); border:0; border-radius:3px; }
++meter::-webkit-meter-optimum-value { background:var(--accent); border-radius:3px; }
++meter::-moz-meter-bar { background:var(--accent); border-radius:3px; }
++:root { --danger:#872e41; --on-danger:#fff; }
++:root[data-dark=true] { --danger:#ffb3ac; --on-danger:#491b29; }
++button.danger { color:var(--danger); }
++button.primary.danger { color:var(--on-danger); background:var(--danger); }
+diff --git a/apps/web/src/home/home.js b/apps/web/src/home/home.js
+index 40ab639..346594f 100644
+--- a/apps/web/src/home/home.js
++++ b/apps/web/src/home/home.js
+@@ -1,3 +1,5 @@
++import {scheduleControl} from './schedule.js';
++import {confirmAction} from './confirmation.js';
+ import {changes} from './domain.js';
+ import {BookQueue} from './offline.js';
+ import {localFile,putLocalFile,pruneLocalFiles} from './documents.js';
+@@ -19,6 +21,7 @@ function node(tag, value) {
+ function action(text, fn) {
+   const b = node('button', text);
+   b.type = 'button';
++  if (/^(Supprimer|Effacer|Révoquer)\b/u.test(text)) b.classList.add('danger');
+   b.onclick = () => Promise.resolve().then(fn).catch(report);
+   return b;
+ }
+@@ -91,35 +94,36 @@ function visits(pane,h){
+   const end=h.contractEnd ? new Intl.DateTimeFormat('fr',{dateStyle:'long',timeZone:'UTC'}).format(new Date(h.contractEnd+'T00:00:00Z')) : 'À définir';
+   card.append(node('h3','Fin de contrat'),node('p',end));
+   if(h.role!=='reader')card.append(action('Modifier',()=>propertyForm(h)));
+-  if(!h.share)card.append(action(h.archived?'Désarchiver':'Archiver',async()=>{if(confirm(h.archived?'Désarchiver ce logement ?':'Archiver ce logement et conserver son dossier ?'))await save({...h,archived:!h.archived});}));
++  if(!h.share)card.append(action(h.archived?'Désarchiver':'Archiver',async()=>{if(await confirmAction(h.archived?'Désarchiver ce logement ?':'Archiver ce logement et conserver son dossier ?'))await save({...h,archived:!h.archived});}));
+   if(!h.share)card.append(
+-    action('Supprimer',async()=>{if(confirm('Supprimer ce logement et ses rendez-vous ?')) await save(h,true);}));
++    action('Supprimer',async()=>{if(await confirmAction('Supprimer ce logement et ses rendez-vous ?')) await save(h,true);}));
+   pane.append(card,node('h2','États des lieux de sortie'),node('p','Horaires du logement · '+h.zone));
+   if (!h.inspections.length) pane.append(node('p','Aucun rendez-vous prévu.'));
+   for (const v of [...h.inspections].sort((a,b)=>a.at.localeCompare(b.at))) {
+     const entry=node('article');
+     entry.append(node('h3',new Intl.DateTimeFormat('fr',{dateStyle:'full',timeStyle:'short',timeZone:h.zone}).format(new Date(v.at))),
+       node('p',v.note));if(h.role!=='reader')entry.append(action('Modifier',()=>visitForm(h,v)),action('Supprimer',async()=>{
+-        if(confirm('Supprimer ce rendez-vous ?')) await save({...h,inspections:h.inspections.filter(i=>i.id!==v.id)});
++        if(await confirmAction('Supprimer ce rendez-vous ?')) await save({...h,inspections:h.inspections.filter(i=>i.id!==v.id)});
+       })); pane.append(entry);
+   }
+   if(h.role!=='reader')pane.append(action('Planifier un rendez-vous',()=>visitForm(h)));
+   if(session && !h.share)pane.append(action('Gérer le partage du foyer',async()=>{
+     const members=await request(homePath(h,'/members'));const box=node('article');box.append(node('h3','Partage du foyer'));
+     for(const m of members.items)box.append(node('p',m.username+' · '+(m.role==='reader'?'Lecture':'Édition')+' · '+(m.accepted?'Acceptée':'En attente')),action('Révoquer '+m.username,async()=>{
+-      if(confirm('Révoquer cet accès ?')){await request('/v1/home/shares/'+m.id,'DELETE');render();}
++      if(await confirmAction('Révoquer cet accès ?')){await request('/v1/home/shares/'+m.id,'DELETE');render();}
+     }));
+     box.append(action('Inviter une personne',()=>{
+       const l=node('label','Rôle'),select=node('select');select.name='role';for(const [v,t] of [['reader','Lecture'],['editor','Édition']]){const o=node('option',t);o.value=v;select.append(o);}l.append(select);
+       form('Inviter dans le foyer',[field('username','Identifiant PepsGoal','text','',true),l],async d=>{await request(homePath(h,'/members'),'POST',Object.fromEntries(d));render();},'Envoyer l’invitation');
+     }));pane.append(box);
+   }));
+-  if(h.share)pane.append(action('Quitter ce partage',async()=>{if(confirm('Quitter le foyer partagé ?')){await request('/v1/home/shares/'+h.share,'DELETE');await reload();}}));
++  if(h.share)pane.append(action('Quitter ce partage',async()=>{if(await confirmAction('Quitter le foyer partagé ?')){await request('/v1/home/shares/'+h.share,'DELETE');await reload();}}));
+ }
+ function field(name,title,type,value='',required=false) {
+   const label=node('label',title), input=node(type==='textarea'?'textarea':'input');
+   if(type!=='textarea') input.type=type;
+-  input.name=name; input.value=value; input.required=required; label.append(input); return label;
++  input.name=name; input.value=value; input.required=required; label.append(input);
++  return ['date','time','datetime-local'].includes(type) ? scheduleControl(label,input,type) : label;
+ }
+ function form(title,fields,onSubmit,button='Enregistrer') {
+   $('error').textContent=''; $('title').textContent=title; $('fields').replaceChildren(...fields);
+diff --git a/apps/web/src/home/privacy.js b/apps/web/src/home/privacy.js
+index c1dc9f8..4b5b3ed 100644
+--- a/apps/web/src/home/privacy.js
++++ b/apps/web/src/home/privacy.js
+@@ -1,3 +1,4 @@
++import {confirmAction} from './confirmation.js';
+ export function privacy(pane,ui){
+   const {node,action,form,field,request,loggedIn,homes,read,file}=ui;
+   const panel=node('article');panel.append(node('h2','Mes données'),node('p',loggedIn()?'Les dossiers du compte sont privés. Les invitations et les partages avec Peps Suite se gèrent séparément.':'Les dossiers invités restent dans ce navigateur. La suppression des données du site les efface.'));
+@@ -15,9 +16,9 @@ export function privacy(pane,ui){
+   if(loggedIn())panel.append(action('Appareils et sessions',async()=>{
+     const {items}=await request('/v1/suite/sessions');const s=node('div');
+     for(const r of items)s.append(node('p',r.device+' · '+new Date(r.createdAt).toLocaleDateString('fr')),action('Révoquer cette session',async()=>{
+-      if(confirm('Révoquer le renouvellement de cette session ?')){await request('/v1/suite/sessions/'+r.id,'DELETE');ui.render();}
++      if(await confirmAction('Révoquer le renouvellement de cette session ?')){await request('/v1/suite/sessions/'+r.id,'DELETE');ui.render();}
+     }));
+-    s.append(action('Déconnecter tous les appareils',async()=>{if(confirm('Révoquer toutes les sessions PepsGoal et PepsHome ? Les accès déjà émis expirent sous 15 minutes.')){
++    s.append(action('Déconnecter tous les appareils',async()=>{if(await confirmAction('Révoquer toutes les sessions PepsGoal et PepsHome ? Les accès déjà émis expirent sous 15 minutes.')){
+       await request('/v1/suite/sessions/revoke-all','POST',{confirm:true});await ui.logout();}}));panel.append(s);
+   }));
+   panel.append(action('Supprimer mes données PepsHome',()=>form('Effacer les données PepsHome',[
+diff --git a/apps/web/src/home/schedule.js b/apps/web/src/home/schedule.js
+new file mode 100644
+index 0000000..4ebde7b
+--- /dev/null
++++ b/apps/web/src/home/schedule.js
+@@ -0,0 +1,103 @@
++const dateParts = new Intl.DateTimeFormat('fr', {dateStyle:'full', timeZone:'UTC'});
++const monthTitle = new Intl.DateTimeFormat('fr', {month:'long', year:'numeric', timeZone:'UTC'});
++
++function civil(value) {
++  if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith('0000')) return null;
++  const day = new Date(value + 'T12:00:00Z');
++  return Number.isFinite(day.valueOf()) && day.toISOString().slice(0,10) === value ? day : null;
++}
++
++function clock(value) {
++  return /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
++}
++
++function button(label, run) {
++  const b = document.createElement('button');
++  b.type = 'button'; b.textContent = label;
++  b.addEventListener('click',run);
++  return b;
++}
++
++export function scheduleControl(label, input, kind) {
++  const withDate = kind !== 'time';
++  const withTime = kind !== 'date';
++  const format = withDate && withTime ? 'AAAA-MM-JJTHH:mm' : withDate ? 'AAAA-MM-JJ' : 'HH:mm';
++  input.type = 'text';
++  input.placeholder = format;
++  const valid = () => {
++    const [day, time] = input.value.split('T');
++    const ok = (!withDate || !!civil(day)) && (!withTime || clock(withDate ? time : day))
++      && (kind === 'datetime-local' ? input.value.length === 16 : !input.value.includes('T'));
++    input.setCustomValidity(!input.value || ok ? '' : 'Vérifiez la saisie au format ' + format + '.');
++  };
++  valid(); input.addEventListener('input',valid);
++  const title = label.textContent;
++  const wrapper = document.createElement('div'); wrapper.className = 'schedule-field';
++  const open = button(withDate ? 'Calendrier' : 'Choisir l’heure', () => {
++    const dialog = document.createElement('dialog'); dialog.className = 'schedule-dialog';
++    const form = document.createElement('form'); form.method = 'dialog';
++    const heading = document.createElement('h2'); heading.textContent = title;
++    heading.id = 'schedule-title';dialog.setAttribute('aria-labelledby',heading.id);
++    const body = document.createElement('div'); body.className = 'schedule-body';
++    const now = new Date();
++    const localDate = [now.getFullYear(), String(now.getMonth()+1).padStart(2,'0'), String(now.getDate()).padStart(2,'0')].join('-');
++    let selected = civil(input.value.slice(0,10)) || civil(localDate);
++    let first = new Date(selected); first.setUTCDate(1);
++    const calendar = document.createElement('div');
++    function draw() {
++      const strip = document.createElement('div'); strip.className = 'month-strip';
++      const name = document.createElement('strong'); name.textContent = monthTitle.format(first);
++      const shift = delta => { first.setUTCMonth(first.getUTCMonth()+delta); draw();
++        calendar.querySelector(delta < 0 ? '.previous' : '.next').focus(); };
++      const prior=button('‹',()=>shift(-1)), next=button('›',()=>shift(1));
++      prior.className='previous'; next.className='next';
++      prior.setAttribute('aria-label','Mois précédent');next.setAttribute('aria-label','Mois suivant');
++      prior.disabled = first.getUTCFullYear()===1 && first.getUTCMonth()===0;
++      next.disabled = first.getUTCFullYear()===9999 && first.getUTCMonth()===11;
++      strip.append(prior,name,next);
++      const grid=document.createElement('div');grid.className='month-grid';
++      for(const day of ['lu','ma','me','je','ve','sa','di']) {
++        const name=document.createElement('small');name.textContent=day;grid.append(name);
++      }
++      for(let i=0;i<(first.getUTCDay()+6)%7;i++)grid.append(document.createElement('span'));
++      const day=new Date(first);
++      while(day.getUTCMonth()===first.getUTCMonth()) {
++        const current=new Date(day);
++        const item=button(String(current.getUTCDate()),()=>{
++          selected=current;
++          for(const cell of grid.querySelectorAll('button'))cell.setAttribute('aria-pressed',String(cell===item));
++        });
++        item.setAttribute('aria-label',dateParts.format(day));
++        item.setAttribute('aria-pressed',String(day.getTime()===selected.getTime()));
++        grid.append(item);day.setUTCDate(day.getUTCDate()+1);
++      }
++      calendar.replaceChildren(strip,grid);
++    }
++    if(withDate){draw();body.append(calendar);}
++    const initialTime=kind==='time'?input.value:input.value.split('T')[1];
++    const parts=(clock(initialTime)?initialTime:'09:00').split(':');
++    function number(label, max, value) {
++      const container=document.createElement('label');container.textContent=label;
++      const n=document.createElement('input');n.type='text';n.inputMode='numeric';n.required=true;
++      n.pattern=max===23?'([01]?[0-9]|2[0-3])':'[0-5]?[0-9]';n.maxLength=2;n.value=value;
++      container.append(n);return [container,n];
++    }
++    const [hours,hour]=number('Heure (0 à 23)',23,parts[0]),[minutes,minute]=number('Minutes (0 à 59)',59,parts[1]);
++    if(withTime)body.append(hours,minutes);
++    const footer=document.createElement('footer');
++    const accept=document.createElement('button');accept.type='submit';accept.textContent='Choisir';
++    footer.append(button('Annuler',()=>dialog.close()),accept);
++    form.append(heading,body,footer);dialog.append(form);document.body.append(dialog);
++    form.onsubmit=e=>{
++      e.preventDefault();
++      const day=selected.toISOString().slice(0,10),time=hour.value.padStart(2,'0')+':'+minute.value.padStart(2,'0');
++      input.value=kind==='time'?time:kind==='date'?day:day+'T'+time;
++      input.dispatchEvent(new Event('input',{bubbles:true}));dialog.close();
++    };
++    dialog.addEventListener('close',()=>{dialog.remove();open.focus();},{once:true});
++    dialog.showModal();
++  });
++  open.setAttribute('aria-label',(withDate?'Calendrier':'Choisir l’heure')+' · '+title);
++  wrapper.append(label,open);
++  return wrapper;
++}
+diff --git a/apps/web/src/home/sw.js b/apps/web/src/home/sw.js
+index 013b2a6..66792fd 100644
+--- a/apps/web/src/home/sw.js
++++ b/apps/web/src/home/sw.js
+@@ -1,5 +1,5 @@
+-const cacheName='pepshome-shell-0.3.0';
+-const shell=['./','./index.html','./icon.svg','./maison.svg','./home.css','./home.js','./config.js','./workspace.js','./energy.js','./domain.js','./catalog/sections.json','./documents.js','./connections.js','./offline.js','./layout.js','./privacy.js'];
++const cacheName='pepshome-shell-0.4.0';
++const shell=['./','./index.html','./icon.svg','./maison.svg','./home.css','./home.js','./config.js','./workspace.js','./energy.js','./domain.js','./catalog/sections.json','./documents.js','./connections.js','./offline.js','./layout.js','./privacy.js','./confirmation.js','./schedule.js'];
+ self.addEventListener('install',event=>event.waitUntil(caches.open(cacheName).then(cache=>cache.addAll(shell))));
+ self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('pepshome-shell-')&&k!==cacheName).map(k=>caches.delete(k))))));
+ self.addEventListener('fetch',event=>{
+diff --git a/apps/web/src/home/workspace.js b/apps/web/src/home/workspace.js
+index 18e991c..4c93d9e 100644
+--- a/apps/web/src/home/workspace.js
++++ b/apps/web/src/home/workspace.js
+@@ -1,3 +1,4 @@
++import {confirmAction} from './confirmation.js';
+ import {privacy} from './privacy.js';
+ import {overlaps} from './layout.js';
+ import {connections} from './connections.js';
+@@ -190,7 +191,7 @@ export function install({node,action,field,form,render,read,write,report,file,at
+         if(kind==='task'){if(rows.some(e=>e.kind==='completion'&&e.data.task===r.id&&e.data.day===d.day))card.append(node('p','Tâche validée'));
+           else if(home.role!=='reader')card.append(action('Valider la réalisation',async()=>{await write(home,book.version,completeTask(rows,r,today));render();}));}
+         if(home.role!=='reader' && kind!=='completion')card.append(action('Modifier',()=>editor(kind,r,book,home)));
+-        if(home.role!=='reader')card.append(action('Supprimer',async()=>{if(confirm('Supprimer cette fiche ?')){const next=rows.filter(e=>e.id!==r.id);validateBook(next,catalog);await write(home,book.version,next);render();}}));results.append(card);
++        if(home.role!=='reader')card.append(action('Supprimer',async()=>{if(await confirmAction('Supprimer cette fiche ?')){const next=rows.filter(e=>e.id!==r.id);validateBook(next,catalog);await write(home,book.version,next);render();}}));results.append(card);
+       }
+     }
+     cards();pane.append(results);
+@@ -219,7 +220,7 @@ export function install({node,action,field,form,render,read,write,report,file,at
+         if(prefs.homeSummary){const summary=await request('/v1/suite/summary');
+           privacy.append(node('p',summary.home?summary.home.tasksDue+' tâches dues · '+summary.home.warrantiesNear+' garanties à échéance sous 30 jours':'Résumé indisponible.'));}
+       }
+-      const c=node('article');c.append(node('h2','Mises à jour'),node('p','Version web · 0.3.0'));
++      const c=node('article');c.append(node('h2','Mises à jour'),node('p','Version web · 0.4.0'));
+       const a=node('a','Consulter les versions de PepsHome');a.href='https://github.com/CorbetQ/PepsHome/releases';c.append(a);pane.append(c);return;
+     }
+     const hero=node('div');hero.className='hero';const text=node('div');
+@@ -254,7 +255,7 @@ export function install({node,action,field,form,render,read,write,report,file,at
+       if(book.status){
+         pane.append(node('p',book.status));
+         if(book.status.startsWith('Conflit'))pane.append(action('Exporter les modifications locales',()=>exportFile('PepsHome-conflit.json','application/json',JSON.stringify(book.records,null,2))),
+-          action('Reprendre la version serveur',async()=>{if(confirm('Abandonner les modifications locales de ce dossier ?')){await queue.discard(h.id);render();}}));
++          action('Reprendre la version serveur',async()=>{if(await confirmAction('Abandonner les modifications locales de ce dossier ?')){await queue.discard(h.id);render();}}));
+         else if(loggedIn())pane.append(action('Synchroniser maintenant',async()=>{await queue.reconnect();render();}));
+       }
+       if(area==='Accueil')pane.append(action('Historique du logement',async()=>{
 -- 
 2.56.1
 

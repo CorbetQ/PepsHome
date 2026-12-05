@@ -69,29 +69,29 @@ fun RecordsUi(dao:HomeStore,home:Home,area:String) {
 
     if(area=="Accueil"){
         val amount=confirmedMonthly(rows,java.time.YearMonth.from(today))
-        OutlinedCard(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp)){
+        AtelierPanel(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp)){
             Text("Vue du logement",style=MaterialTheme.typography.titleLarge)
             Text(rows.count{it.kind=="room"}.toString()+" pièces · "+rows.count{it.kind=="asset"}+" équipements · "+rows.count{it.kind=="meter"}+" compteurs")
             if(amount!=null)Text("Facturation confirmée du mois · "+amount.toPlainString()+" €")
         }}
     }
     var menu by remember{mutableStateOf(false)}
-    Box { OutlinedButton(onClick={menu=true}){ Text(section.label+" ▾") }
-        DropdownMenu(expanded=menu,onDismissRequest={menu=false}){sections.forEach {s->
-            DropdownMenuItem(text={Text(s.label)},onClick={active=s.key;menu=false}) }} }
-    if(dao is AccountStore) TextButton(onClick={scope.launch{try{refresh();problem=""}catch(e:Exception){problem=e.localizedMessage.orEmpty()}}}){Text("Actualiser le dossier")}
-    if(!readonly && section.key!="completion" && (section.key!="profile" || entries.isEmpty())) Button(enabled=!busy && (dao !is AccountStore || book!=null),onClick={
+    Box { AtelierOutline(onClick={menu=true}){ Text(section.label+" ▾") }
+        AtelierMenu(expanded=menu,onDismissRequest={menu=false}){sections.forEach {s->
+            AtelierOption(text={Text(s.label)},onClick={active=s.key;menu=false}) }} }
+    if(dao is AccountStore) AtelierLink(onClick={scope.launch{try{refresh();problem=""}catch(e:Exception){problem=e.localizedMessage.orEmpty()}}}){Text("Actualiser le dossier")}
+    if(!readonly && section.key!="completion" && (section.key!="profile" || entries.isEmpty())) AtelierButton(enabled=!busy && (dao !is AccountStore || book!=null),onClick={
         open(Entry(section.key,data=emptyMap())) }){Text("Ajouter · "+section.singular)}
     if(area=="Plus" && dao is AccountStore)Connections(dao,home)
     if(!readonly && section.key=="reading") ImportReadings(rows,book?.version?:0,definitions,::write)
     if(entries.isNotEmpty()){
-        OutlinedTextField(query,{query=it},label={Text("Rechercher dans "+section.label.lowercase())},singleLine=true,modifier=Modifier.fillMaxWidth())
+        AtelierField(query,{query=it},label={Text("Rechercher dans "+section.label.lowercase())},singleLine=true,modifier=Modifier.fillMaxWidth())
         if(section.key=="asset") InsuranceExport(home,rows,visible,section.fields)
-        TextButton(onClick={output.launch("PepsHome-"+section.key+".csv")}){Text("Exporter en CSV")}
+        AtelierLink(onClick={output.launch("PepsHome-"+section.key+".csv")}){Text("Exporter en CSV")}
     }
-    if(visible.isEmpty()) Text(if(entries.isEmpty()) "Aucune fiche pour ce logement." else "Aucun résultat.")
+    if(visible.isEmpty()) AtelierNotice(if(entries.isEmpty()) "Aucune fiche pour ce logement." else "Aucun résultat.")
     visible.forEach {r->
-        OutlinedCard(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){
+        AtelierPanel(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){
             Text(r.name,style=MaterialTheme.typography.titleLarge)
             section.fields.filter {it.key!="name" && r.value(it.key).isNotEmpty()}.forEach { f->
                 val value=r.value(f.key)
@@ -113,7 +113,7 @@ fun RecordsUi(dao:HomeStore,home:Home,area:String) {
             if(r.kind=="layout"){
                 val objects=rows.filter{it.kind=="furniture" && it.value("layout")==r.id}
                 FloorPlan(r,objects);planWarnings(r,objects).forEach{Text("Collision indicative · "+it)}
-                if(!readonly)TextButton(onClick={
+                if(!readonly)AtelierLink(onClick={
                     val copy=r.copy(id=UUID.randomUUID().toString(),data=r.data+("name" to (r.name+" · variante")))
                     write(rows+copy+objects.map{it.copy(id=UUID.randomUUID().toString(),data=it.data+("layout" to copy.id))},book?.version?:0)
                 }){Text("Dupliquer la variante")}
@@ -121,51 +121,51 @@ fun RecordsUi(dao:HomeStore,home:Home,area:String) {
             if(r.kind=="task") {
                 if(dao is AccountStore)GoalLink(dao,home,r)
                 val done=rows.any{it.kind=="completion" && it.value("task")==r.id && it.value("day")==r.value("day")}
-                if(done) Text("Tâche validée") else if(!readonly) TextButton(enabled=!busy,onClick={write(complete(rows,r,today),book?.version?:0)}){Text("Valider la réalisation")}
+                if(done) Text("Tâche validée") else if(!readonly) AtelierLink(enabled=!busy,onClick={write(complete(rows,r,today),book?.version?:0)}){Text("Valider la réalisation")}
             }
-            if(!readonly) Row { if(r.kind!="completion") TextButton(onClick={open(r)}){Text("Modifier")}
-                TextButton(onClick={removing=r;baseline=book?.version?:0}){Text("Supprimer")} }
+            if(!readonly) Row { if(r.kind!="completion") AtelierLink(onClick={open(r)}){Text("Modifier")}
+                AtelierDanger(onClick={removing=r;baseline=book?.version?:0}){Text("Supprimer")} }
         }}
     }
     val current=editing
     if(current!=null) key(current.id){RecordEditor(section,current,rows,busy,problem,{problem="";editing=null}){replacement->
         write(rows.filterNot{it.id==replacement.id}+replacement,baseline)
     }}
-    if(removing!=null) AlertDialog(onDismissRequest={removing=null},title={Text("Supprimer cette fiche ?")},
-        text={Text(problem.ifEmpty{removing!!.name})},confirmButton={TextButton(enabled=!busy,onClick={write(rows.filterNot{it.id==removing?.id},baseline)}){Text("Supprimer")}},
-        dismissButton={TextButton(onClick={removing=null;problem=""}){Text("Annuler")}})
-    if(problem.isNotEmpty() && editing==null && removing==null) Text(problem,color=MaterialTheme.colorScheme.error,modifier=Modifier.semantics{liveRegion=LiveRegionMode.Polite})
+    if(removing!=null) AtelierDialog(onDismissRequest={removing=null},title={Text("Supprimer cette fiche ?")},
+        text={Text(problem.ifEmpty{removing!!.name})},confirmButton={AtelierDanger(enabled=!busy,onClick={write(rows.filterNot{it.id==removing?.id},baseline)}){Text("Supprimer")}},
+        dismissButton={AtelierLink(onClick={removing=null;problem=""}){Text("Annuler")}})
+    if(problem.isNotEmpty() && editing==null && removing==null) AtelierNotice(problem, error = true)
 }
 
 @Composable
 private fun RecordEditor(section:Section,item:Entry,rows:List<Entry>,busy:Boolean,problem:String,close:()->Unit,save:(Entry)->Unit){
     val values=remember{mutableStateMapOf<String,String>().apply{putAll(item.data)}}
-    AlertDialog(onDismissRequest={if(!busy) close()},title={Text(section.singular)},text={
-        Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){
+    AtelierDialog(onDismissRequest={if(!busy) close()},title={Text(section.singular)},text={
+        Column(Modifier,verticalArrangement=Arrangement.spacedBy(8.dp)){
             section.fields.forEach{f->key(f.key){
                 val label=f.label+if(f.required) " (requis)" else ""
                 val v=values[f.key].orEmpty()
                 when {
-                    f.type=="date"->{DateField(label,v){values[f.key]=it}; if(!f.required && v.isNotEmpty()) TextButton(onClick={values.remove(f.key)}){Text("Retirer la date")}}
+                    f.type=="date"->{DateField(label,v){values[f.key]=it}; if(!f.required && v.isNotEmpty()) AtelierLink(onClick={values.remove(f.key)}){Text("Retirer la date")}}
                     f.type=="choice" || f.type.startsWith("ref:")->{
                         val opts=if(f.type=="choice") f.options.map{it to it} else rows.filter{it.kind==f.type.substringAfter(":")}.map{it.id to it.name}
                         var expanded by remember{mutableStateOf(false)}
                         Text(label,style=MaterialTheme.typography.labelLarge)
-                        Box{OutlinedButton(onClick={expanded=true},enabled=opts.isNotEmpty()){
+                        Box{AtelierOutline(onClick={expanded=true},enabled=opts.isNotEmpty()){
                             Text(opts.find{it.first==v}?.second ?: if(opts.isEmpty()) "Créez d’abord la fiche associée" else "Choisir")
-                        };DropdownMenu(expanded,{expanded=false}){
-                            if(!f.required) DropdownMenuItem(text={Text("Aucun")},onClick={values.remove(f.key);expanded=false})
-                            opts.forEach{(key,title)->DropdownMenuItem(text={Text(title)},onClick={values[f.key]=key;expanded=false})}
+                        };AtelierMenu(expanded,{expanded=false}){
+                            if(!f.required) AtelierOption(text={Text("Aucun")},onClick={values.remove(f.key);expanded=false})
+                            opts.forEach{(key,title)->AtelierOption(text={Text(title)},onClick={values[f.key]=key;expanded=false})}
                         }}
                     }
-                    else->OutlinedTextField(v,{values[f.key]=if(f.type in listOf("decimal","money")) it.replace(',','.') else it},
+                    else->AtelierField(v,{values[f.key]=if(f.type in listOf("decimal","money")) it.replace(',','.') else it},
                         label={Text(label)},singleLine=f.type!="long",modifier=Modifier.fillMaxWidth(),
                         supportingText=if(f.type=="time") {{Text("Format 24 h · HH:mm")}} else null)
                 }
             }}
-            if(problem.isNotBlank()) Text(problem,color=MaterialTheme.colorScheme.error,modifier=Modifier.semantics{liveRegion=LiveRegionMode.Polite})
-        }},confirmButton={TextButton(enabled=!busy,onClick={save(item.copy(data=values.mapValues{it.value.trim()}.filterValues{it.isNotEmpty()}))}){Text("Enregistrer")}},
-        dismissButton={TextButton(enabled=!busy,onClick=close){Text("Annuler")}})
+            if(problem.isNotBlank()) AtelierNotice(problem, error = true)
+        }},confirmButton={AtelierLink(enabled=!busy,onClick={save(item.copy(data=values.mapValues{it.value.trim()}.filterValues{it.isNotEmpty()}))}){Text("Enregistrer")}},
+        dismissButton={AtelierLink(enabled=!busy,onClick=close){Text("Annuler")}})
 }
 
 @Composable
@@ -205,17 +205,17 @@ private fun DocumentFile(dao:HomeStore,home:Home,record:Entry,editable:Boolean,r
             message="Fichier exporté."}catch(e:Exception){message="Échec de l’export."}}
     }
     var checked by remember{mutableStateOf(false)}
-    if(!checked) TextButton(enabled=!busy,onClick={scope.launch{busy=true;try{current=dao.file(home.id,record.id);checked=true;message=if(current==null)"Aucun fichier joint." else "Fichier disponible."}catch(e:Exception){message=e.localizedMessage.orEmpty()}finally{busy=false}}}){Text("Consulter la pièce jointe")}
+    if(!checked) AtelierLink(enabled=!busy,onClick={scope.launch{busy=true;try{current=dao.file(home.id,record.id);checked=true;message=if(current==null)"Aucun fichier joint." else "Fichier disponible."}catch(e:Exception){message=e.localizedMessage.orEmpty()}finally{busy=false}}}){Text("Consulter la pièce jointe")}
     if(checked){
-        if(dao !is SharedHousing || dao.role!="reader") TextButton(enabled=!busy,onClick={read.launch(arrayOf("application/pdf","image/png","image/jpeg"))}){Text(if(current==null)"Joindre un fichier" else "Remplacer le fichier")}
+        if(dao !is SharedHousing || dao.role!="reader") AtelierLink(enabled=!busy,onClick={read.launch(arrayOf("application/pdf","image/png","image/jpeg"))}){Text(if(current==null)"Joindre un fichier" else "Remplacer le fichier")}
         current?.let { f->
-            if(editable)TextButton(enabled=!busy,onClick={scope.launch{busy=true;try{
+            if(editable)AtelierLink(enabled=!busy,onClick={scope.launch{busy=true;try{
                 val notes=recognizeLocal(context,f)
                 if(notes.isBlank())message="Aucun texte détecté." else review(notes)
             }catch(e:Exception){message="Lecture du texte impossible."}finally{busy=false}}}){
                 Text(if(f.mime=="application/pdf")"Lire la première page sur cet appareil (OCR)" else "Lire le texte sur cet appareil (OCR)")
             }
-            TextButton(onClick={export.launch("PepsHome-"+record.name.take(40).replace(Regex("[^\\p{L}0-9 -]"),"_")+"."+f.mime.substringAfter("/"))}){Text("Exporter la version "+f.version)} }
+            AtelierLink(onClick={export.launch("PepsHome-"+record.name.take(40).replace(Regex("[^\\p{L}0-9 -]"),"_")+"."+f.mime.substringAfter("/"))}){Text("Exporter la version "+f.version)} }
     }
-    if(message.isNotEmpty())Text(message,modifier=Modifier.semantics{liveRegion=LiveRegionMode.Polite})
+    if(message.isNotEmpty())AtelierNotice(message)
 }

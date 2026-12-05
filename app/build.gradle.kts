@@ -17,8 +17,8 @@ android {
         minSdk = 26
         targetSdk = 35
         buildConfigField("String", "HOME_API", "\"$homeApi\"")
-        versionCode = 3
-        versionName = "0.3.0"
+        versionCode = 4
+        versionName = "0.4.0"
     }
     sourceSets["main"].assets.srcDir("../web/catalog")
     buildTypes { debug { applicationIdSuffix = ".debug"; manifestPlaceholders["appAuthRedirectScheme"]="fr.pepshome.app.debug" } }

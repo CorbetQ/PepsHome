@@ -50,16 +50,16 @@ fun estimatedCost(rows:List<Entry>,id:String):BigDecimal?{
 fun EnergyHistory(rows:List<Entry>,meter:Entry){
     val series=intervals(rows,meter.id);if(series.isEmpty())return
     var show by remember{mutableStateOf(false)}
-    TextButton(onClick={show=!show}){Text(if(show)"Masquer les statistiques" else "Consulter les statistiques")}
+    AtelierLink(onClick={show=!show}){Text(if(show)"Masquer les statistiques" else "Consulter les statistiques")}
     if(!show)return
     var grouping by remember{mutableStateOf("Mois")};var menu by remember{mutableStateOf(false)}
-    OutlinedButton(onClick={menu=true}){Text("Période · "+grouping)}
-    DropdownMenu(menu,{menu=false}){listOf("Jour","Mois","Année").forEach{g->DropdownMenuItem(text={Text(g)},onClick={grouping=g;menu=false})}}
+    AtelierOutline(onClick={menu=true}){Text("Période · "+grouping)}
+    AtelierMenu(menu,{menu=false}){listOf("Jour","Mois","Année").forEach{g->AtelierOption(text={Text(g)},onClick={grouping=g;menu=false})}}
     Text("Écarts affectés à la date du relevé de fin.",style=MaterialTheme.typography.bodySmall)
     val groups=series.groupBy{it.end.toString().take(when(grouping){"Jour"->10;"Mois"->7;else->4})}.mapValues{(_,v)->v.sumOf{it.value}}
     val max=groups.values.maxOrNull()?.toFloat()?.coerceAtLeast(.000001f)?:1f
     for((day,q) in groups){Text(day+" · "+q.stripTrailingZeros().toPlainString()+" "+meter.value("unit").substringAfter("· "))
-        LinearProgressIndicator(progress={q.toFloat()/max})}
+        AtelierBar(q.toFloat()/max)}
     estimatedCost(rows,meter.id)?.let{Text("Coût variable estimé · "+it.toPlainString()+" € TTC hors abonnement, réparti uniformément entre les relevés.")}
     val surface=rows.find{it.kind=="profile"}?.value("surface")?.toDoubleOrNull()
     if(surface!=null && surface>0)Text(String.format(Locale.FRANCE,"Par mètre carré · %.2f %s/m²",series.sumOf{it.value}.toDouble()/surface,meter.value("unit").substringAfter("· ")))
@@ -98,8 +98,8 @@ fun InsuranceExport(home:Home,rows:List<Entry>,assets:List<Entry>,fields:List<Fi
     val export=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")){uri->
         if(uri!=null)scope.launch{try{withContext(Dispatchers.IO){context.contentResolver.openOutputStream(uri)!!.use{insurancePdf(home,rows,assets,fields,it)}};status="Inventaire exporté."}catch(e:Exception){status="Export impossible."}}
     }
-    TextButton(onClick={export.launch("PepsHome-inventaire.pdf")}){Text("Exporter pour l’assurance (PDF)")}
-    if(status.isNotEmpty())Text(status)
+    AtelierLink(onClick={export.launch("PepsHome-inventaire.pdf")}){Text("Exporter pour l’assurance (PDF)")}
+    if(status.isNotEmpty())AtelierNotice(status)
 }
 
 fun planWarnings(plan:Entry,objects:List<Entry>):List<String>{

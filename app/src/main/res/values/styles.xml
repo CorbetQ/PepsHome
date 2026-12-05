@@ -1,0 +1,13 @@
+<resources>
+    <color name="peps_window">#FAF3E6</color>
+    <color name="peps_ink">#30253A</color>
+    <color name="peps_focus">#00685C</color>
+    <style name="Theme.PepsHome.Base" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/peps_window</item>
+        <item name="android:statusBarColor">@color/peps_window</item>
+        <item name="android:navigationBarColor">@color/peps_ink</item>
+        <item name="android:colorAccent">@color/peps_focus</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+    <style name="Theme.PepsHome" parent="Theme.PepsHome.Base"/>
+</resources>

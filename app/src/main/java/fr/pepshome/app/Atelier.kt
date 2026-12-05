@@ -26,6 +26,7 @@ internal val plum = Color(0xff30253a)
 private val parchment = Color(0xfffff2d8)
 private val tabs = listOf("Accueil", "Énergie", "Inventaire", "Entretien", "Plus")
 private val tints = listOf(0xfff28473, 0xfff8c962, 0xffa4d9bd, 0xffcbb4ed, 0xffa9d8e6).map { Color(it) }
+internal fun atelierTint(area: String) = tints[tabs.indexOf(area).coerceAtLeast(0)]
 private val symbols = listOf(R.drawable.nav_accueil, R.drawable.nav_energie, R.drawable.nav_inventaire,
     R.drawable.nav_entretien, R.drawable.nav_plus)
 

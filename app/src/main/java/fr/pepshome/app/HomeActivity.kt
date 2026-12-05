@@ -1,8 +1,6 @@
 package fr.pepshome.app
 
 import android.Manifest
-import android.app.DatePickerDialog
-import android.app.TimePickerDialog
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -51,14 +49,22 @@ class HomeActivity : ComponentActivity() {
             val scheme = if (dark) darkColorScheme(
                 primary=colors.second, onPrimary=Color(0xff231f28), background=Color(0xff201c25),
                 surface=Color(0xff2b2530), onSurface=Color(0xfffff2e7), surfaceVariant=Color(0xff413844),
-                onSurfaceVariant=Color(0xffe6d9db), secondaryContainer=Color(0xff563e4b),
+                onSurfaceVariant=Color(0xffe6d9db), error=Color(0xffffb3ac), onError=Color(0xff491b29),
+                errorContainer=Color(0xff52303b), onErrorContainer=Color(0xffffdcd5), secondaryContainer=Color(0xff563e4b),
                 onSecondaryContainer=Color(0xffffe6ce), outline=Color(0xffa5939d)
             ) else lightColorScheme(
                 primary=colors.first, onPrimary=Color.White, background=Color(0xfffaf3e6),
                 surface=Color(0xfffffbf4), onSurface=plum, onBackground=plum,
                 surfaceVariant=Color(0xfff0e2d5), onSurfaceVariant=Color(0xff534650),
-                secondaryContainer=Color(0xfff8ceaf), onSecondaryContainer=plum, outline=Color(0xff897681)
+                error=Color(0xff872e41), onError=Color.White, errorContainer=Color(0xffffdcd5),
+                onErrorContainer=Color(0xff531e2d), secondaryContainer=Color(0xfff8ceaf), onSecondaryContainer=plum, outline=Color(0xff897681)
             )
+            SideEffect {
+                androidx.core.view.WindowCompat.getInsetsController(window, window.decorView).apply {
+                    isAppearanceLightStatusBars = !dark
+                    isAppearanceLightNavigationBars = false
+                }
+            }
             AtelierTheme(scheme) {
                 Workspace(dao,intent.getStringExtra("home")) {
                     Preferences(theme,{theme=it;prefs.edit().putString("theme",it).apply()},
@@ -96,14 +102,16 @@ private fun Workspace(local: HomeDao, initialId: String?, preferences:@Composabl
             }
         })
     }
-    if (login) AlertDialog(onDismissRequest = { if (!busy) { login = false; password = ""; error = "" } },
+    if (login) AtelierDialog(onDismissRequest = { if (!busy) { login = false; password = ""; error = "" } },
         title = { Text("Compte PepsGoal") }, text = { Column {
             if(sso) OidcSignIn({store->account=store;login=false;password="";error=""},{error=it})
-            OutlinedTextField(username, { username = it }, singleLine = true, label = { Text("Identifiant") })
-            OutlinedTextField(password, { password = it }, singleLine = true, label = { Text("Mot de passe") },
-                visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation())
-            if (error.isNotBlank()) Text(error)
-        } }, confirmButton = { TextButton(enabled = !busy && username.isNotBlank() && password.isNotEmpty(), onClick = {
+            AtelierField(username, { username = it }, singleLine = true, label = { Text("Identifiant") })
+            AtelierField(password, { password = it }, singleLine = true, label = { Text("Mot de passe") },
+                visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                    keyboardType = androidx.compose.ui.text.input.KeyboardType.Password, autoCorrectEnabled = false))
+            if (error.isNotBlank()) AtelierNotice(error, error = true)
+        } }, confirmButton = { AtelierLink(enabled = !busy && username.isNotBlank() && password.isNotEmpty(), onClick = {
             busy = true
             scope.launch {
                 try { account = AccountStore.connect(context,username.trim(),password)
@@ -111,11 +119,11 @@ private fun Workspace(local: HomeDao, initialId: String?, preferences:@Composabl
                 } catch (e: Exception) { error = e.localizedMessage ?: "Connexion impossible." }
                 finally { busy = false }
             }
-        }) { Text("Se connecter") } }, dismissButton = { TextButton(enabled = !busy, onClick = {
+        }) { Text("Se connecter") } }, dismissButton = { AtelierLink(enabled = !busy, onClick = {
             login = false; password = ""; error = ""
         }) { Text("Annuler") } })
-    if (!login && error.isNotBlank()) AlertDialog(onDismissRequest = { error = "" }, text = { Text(error) },
-        confirmButton = { TextButton(onClick = { error = "" }) { Text("Fermer") } })
+    if (!login && error.isNotBlank()) AtelierDialog(onDismissRequest = { error = "" }, text = { AtelierNotice(error, error = true) },
+        confirmButton = { AtelierLink(onClick = { error = "" }) { Text("Fermer") } })
 }
 
 @Composable
@@ -152,33 +160,33 @@ private fun HomeScreen(dao: HomeStore, initialId: String?, preferences:@Composab
     Scaffold(bottomBar={if(!wide) AtelierNavigation(area.takeUnless { settings },false,change)}) { inset ->
         Row(Modifier.fillMaxSize().padding(inset)){
         if(wide) AtelierNavigation(area.takeUnless { settings },true,change)
-        key(area,settings){Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
+        CompositionLocalProvider(pageTint provides atelierTint(if(settings) "Plus" else area)) { key(area,settings){Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){
                 Row(verticalAlignment=Alignment.CenterVertically){
                     Icon(painterResource(R.drawable.nav_accueil),null,tint=MaterialTheme.colorScheme.primary)
                     Spacer(Modifier.width(8.dp));Text("PepsHome",style=MaterialTheme.typography.titleLarge)
                 }
-                TextButton(onClick={settings=!settings}){Text(if(settings) "Fermer" else "Paramètres")}
+                AtelierLink(onClick={settings=!settings}){Text(if(settings) "Fermer" else "Paramètres")}
             }
             if(settings){ preferences();if(dao is AccountStore) AccountSettings(dao);return@Column }
             AtelierCover(area, home?.name)
             if (area=="Accueil" && BuildConfig.HOME_API.isNotEmpty()) {
-                TextButton(onClick = onAccount) { Text(if(dao is SharedHousing) "Revenir à mes logements" else if (dao is AccountStore) "Déconnexion" else "Connexion PepsGoal") }
-                if (dao is AccountStore) TextButton(onClick = { perform { dao.reload() } }) { Text("Actualiser") }
+                AtelierLink(onClick = onAccount) { Text(if(dao is SharedHousing) "Revenir à mes logements" else if (dao is AccountStore) "Déconnexion" else "Connexion PepsGoal") }
+                if (dao is AccountStore) AtelierLink(onClick = { perform { dao.reload() } }) { Text("Actualiser") }
             }
             Text(if(dao is SharedHousing)"Foyer partagé" else if (dao is AccountStore) "Compte PepsGoal" else "Sur cet appareil", style = MaterialTheme.typography.labelMedium)
-            if(dao !is SharedHousing && homes.any { it.archived }) TextButton(onClick={showArchived=!showArchived}) {Text(if(showArchived) "Masquer les logements archivés" else "Afficher les logements archivés")}
+            if(dao !is SharedHousing && homes.any { it.archived }) AtelierLink(onClick={showArchived=!showArchived}) {Text(if(showArchived) "Masquer les logements archivés" else "Afficher les logements archivés")}
             if (homes.isEmpty()) {
                 Text("Votre premier logement", style=MaterialTheme.typography.headlineSmall)
                 Text("Créez son dossier pour y réunir vos pièces, vos compteurs et vos rendez-vous.")
             }
-            if(dao !is SharedHousing && (area=="Accueil" || homes.isEmpty())) Button(onClick = { dialog = "add" }) { Text("Ajouter un logement") }
+            if(dao !is SharedHousing && (area=="Accueil" || homes.isEmpty())) AtelierButton(onClick = { dialog = "add" }) { Text("Ajouter un logement") }
             if (home != null) {
                 Box {
-                    Button(onClick = { menu = true }) { Text(home.name + " ▾") }
-                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                        visible.forEach { item -> DropdownMenuItem(text = { Text(item.name + if(item.archived) " · Archivé" else "") },
+                    AtelierButton(onClick = { menu = true }) { Text(home.name + " ▾") }
+                    AtelierMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        visible.forEach { item -> AtelierOption(text = { Text(item.name + if(item.archived) " · Archivé" else "") },
                             onClick = { selected = item.id; menu = false }) }
                     }
                 }
@@ -187,19 +195,19 @@ private fun HomeScreen(dao: HomeStore, initialId: String?, preferences:@Composab
                     return@Column
                 }
                 AtelierShortcuts(change)
-                OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+                AtelierPanel(modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text("Fin de contrat", style = MaterialTheme.typography.titleMedium)
                         Text(home.contractEnd?.let { LocalDate.parse(it).format(frenchDay) } ?: "Date à définir")
-                        if(!readOnly) TextButton(onClick = { dialog = "edit" }) { Text("Modifier le logement") }
+                        if(!readOnly) AtelierLink(onClick = { dialog = "edit" }) { Text("Modifier le logement") }
                     }
                 }
                 Text("États des lieux de sortie", style = MaterialTheme.typography.headlineSmall)
                 Text("Horaires du logement · " + home.zone, style = MaterialTheme.typography.bodySmall)
                 val entries = visits.filter { it.homeId == home.id }
-                if (entries.isEmpty()) Text("Aucun rendez-vous prévu.")
+                if (entries.isEmpty()) AtelierNotice("Aucun rendez-vous prévu.")
                 entries.forEach { item ->
-                    OutlinedCard(enabled=!readOnly,onClick = { visitId = item.id; dialog = "visit" }, modifier = Modifier.fillMaxWidth()) {
+                    AtelierPanel(enabled=!readOnly,onClick = { visitId = item.id; dialog = "visit" }, modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(16.dp)) {
                             Text(Instant.ofEpochMilli(item.at).atZone(ZoneId.of(home.zone)).format(frenchTime),
                                 style = MaterialTheme.typography.titleMedium)
@@ -208,16 +216,16 @@ private fun HomeScreen(dao: HomeStore, initialId: String?, preferences:@Composab
                         }
                     }
                 }
-                if(!readOnly) Button(onClick = { visitId = ""; dialog = "visit" }) { Text("Planifier un rendez-vous") }
+                if(!readOnly) AtelierButton(onClick = { visitId = ""; dialog = "visit" }) { Text("Planifier un rendez-vous") }
                 if(dao is AccountStore) HouseholdControls(dao,home)
                 key(home.id){RecordsUi(dao,home,"Accueil")}
             }
         }
     }
-    } } }
+    } } } }
     val close = { dialog = "" }
-    if (problem.isNotBlank()) AlertDialog(onDismissRequest = { problem = "" }, text = { Text(problem) },
-        confirmButton = { TextButton(onClick = { problem = "" }) { Text("Fermer") } })
+    if (problem.isNotBlank()) AtelierDialog(onDismissRequest = { problem = "" }, text = { AtelierNotice(problem, error = true) },
+        confirmButton = { AtelierLink(onClick = { problem = "" }) { Text("Fermer") } })
     when (dialog) {
         "add", "edit" -> HomeEditor(if (dialog == "edit") home else null, dao !is SharedHousing, close, onSave = {
             perform { dao.save(it); selected = it.id; close() }
@@ -225,26 +233,16 @@ private fun HomeScreen(dao: HomeStore, initialId: String?, preferences:@Composab
         "visit" -> if (home != null) VisitEditor(home, visit, dao is HomeDao, close, onSave = {
             perform { dao.save(it); if (dao is HomeDao) Reminder.schedule(context, it); close() }
         }, onDelete = { dialog = "deleteVisit" })
-        "deleteHome", "deleteVisit" -> AlertDialog(onDismissRequest = close,
+        "deleteHome", "deleteVisit" -> AtelierDialog(onDismissRequest = close,
             title = { Text(if (dialog == "deleteHome") "Supprimer ce logement et ses rendez-vous ?" else "Supprimer ce rendez-vous ?") },
-            confirmButton = { TextButton(onClick = {
+            confirmButton = { AtelierDanger(onClick = {
                 perform {
                     if (dialog == "deleteHome" && home != null) dao.remove(home)
                     else if (visit != null) dao.remove(visit)
                     close()
                 }
-            }) { Text("Supprimer") } }, dismissButton = { TextButton(onClick = close) { Text("Annuler") } })
+            }) { Text("Supprimer") } }, dismissButton = { AtelierLink(onClick = close) { Text("Annuler") } })
     }
-}
-
-@Composable
-internal fun DateField(label: String, date: String, onChange: (String) -> Unit) {
-    val context = LocalContext.current
-    OutlinedButton(onClick = {
-        val d = date.takeIf { it.isNotEmpty() }?.let(LocalDate::parse) ?: LocalDate.now()
-        DatePickerDialog(context, { _, y, m, day -> onChange(LocalDate.of(y, m + 1, day).toString()) },
-            d.year, d.monthValue - 1, d.dayOfMonth).show()
-    }) { Text(label + " · " + (date.takeIf { it.isNotEmpty() }?.let { LocalDate.parse(it).format(frenchDay) } ?: "Choisir")) }
 }
 
 @Composable
@@ -254,18 +252,18 @@ private fun HomeEditor(home: Home?, canDelete:Boolean, close: () -> Unit, onSave
     var zone by rememberSaveable { mutableStateOf(home?.zone ?: "Europe/Paris") }
     var archived by rememberSaveable { mutableStateOf(home?.archived ?: false) }
     val valid = zone in ZoneId.getAvailableZoneIds()
-    AlertDialog(onDismissRequest = close, title = { Text(if (home == null) "Nouveau logement" else "Modifier le logement") },
-        text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(name, { name = it.take(100) }, label = { Text("Nom du logement") }, singleLine = true)
+    AtelierDialog(onDismissRequest = close, title = { Text(if (home == null) "Nouveau logement" else "Modifier le logement") },
+        text = { Column(Modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            AtelierField(name, { name = it.take(100) }, label = { Text("Nom du logement") }, singleLine = true)
             DateField("Fin de contrat", end) { end = it }
-            if (end.isNotEmpty()) TextButton(onClick = { end = "" }) { Text("Retirer la date de fin") }
-            OutlinedTextField(zone, { zone = it }, label = { Text("Fuseau horaire") }, singleLine = true, isError = !valid)
-            if (home != null && canDelete) FilterChip(selected=archived,onClick={archived=!archived},label={Text("Logement archivé")})
-            if (home != null && canDelete) TextButton(onClick = onDelete) { Text("Supprimer le logement") }
+            if (end.isNotEmpty()) AtelierLink(onClick = { end = "" }) { Text("Retirer la date de fin") }
+            AtelierField(zone, { zone = it }, label = { Text("Fuseau horaire") }, singleLine = true, isError = !valid)
+            if (home != null && canDelete) AtelierCheck("Logement archivé", archived) { archived = it }
+            if (home != null && canDelete) AtelierDanger(onClick = onDelete) { Text("Supprimer le logement") }
         } },
-        confirmButton = { TextButton(enabled = name.isNotBlank() && valid, onClick = {
+        confirmButton = { AtelierLink(enabled = name.isNotBlank() && valid, onClick = {
             onSave((home ?: Home(name = name.trim())).copy(name = name.trim(), contractEnd = end.ifEmpty { null }, zone = zone, archived = archived))
-        }) { Text("Enregistrer") } }, dismissButton = { TextButton(onClick = close) { Text("Annuler") } })
+        }) { Text("Enregistrer") } }, dismissButton = { AtelierLink(onClick = close) { Text("Annuler") } })
 }
 
 @Composable
@@ -283,31 +281,26 @@ private fun VisitEditor(home: Home, visit: Inspection?, localReminders: Boolean,
         denied = !granted
     }
     val instant = runCatching { inspectionInstant(LocalDate.parse(date), LocalTime.parse(time), zone) }.getOrNull()
-    AlertDialog(onDismissRequest = close, title = { Text("État des lieux de sortie") },
-        text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    AtelierDialog(onDismissRequest = close, title = { Text("État des lieux de sortie") },
+        text = { Column(Modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(home.name)
             DateField("Date", date) { date = it }
-            OutlinedButton(onClick = {
-                val t = LocalTime.parse(time)
-                TimePickerDialog(context, { _, h, m -> time = LocalTime.of(h, m).toString() }, t.hour, t.minute, true).show()
-            }) { Text("Heure · " + time) }
+            AtelierTime("Heure", LocalTime.parse(time)) { time = it.toString() }
             if (instant == null && date.isNotEmpty()) Text("Heure inexistante dans ce fuseau.")
-            OutlinedTextField(note, { note = it.take(1000) }, label = { Text("Notes du rendez-vous") })
-            if (localReminders) Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                Checkbox(checked = reminder, onCheckedChange = {
+            AtelierField(note, { note = it.take(1000) }, label = { Text("Notes du rendez-vous") })
+            if (localReminders) AtelierCheck("Me rappeler une heure avant", reminder) {
                     if (it && Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(
                         Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) permission.launch(Manifest.permission.POST_NOTIFICATIONS)
                     else { reminder = it; denied = false }
-                })
-                Text("Me rappeler une heure avant")
+
             }
             if (denied) Text("Autorisez les notifications dans les réglages pour activer le rappel.")
-            if (visit != null) TextButton(onClick = onDelete) { Text("Supprimer le rendez-vous") }
+            if (visit != null) AtelierDanger(onClick = onDelete) { Text("Supprimer le rendez-vous") }
         } },
-        confirmButton = { TextButton(enabled = instant != null, onClick = {
+        confirmButton = { AtelierLink(enabled = instant != null, onClick = {
             instant?.let {
                 onSave((visit ?: Inspection(homeId = home.id, at = it.toEpochMilli(), note = "", reminder = false))
                     .copy(at = it.toEpochMilli(), note = note.trim(), reminder = reminder))
             }
-        }) { Text("Enregistrer") } }, dismissButton = { TextButton(onClick = close) { Text("Annuler") } })
+        }) { Text("Enregistrer") } }, dismissButton = { AtelierLink(onClick = close) { Text("Annuler") } })
 }

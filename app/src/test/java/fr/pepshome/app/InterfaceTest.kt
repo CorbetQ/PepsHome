@@ -35,4 +35,17 @@ class InterfaceTest {
         ui.onNodeWithText("Mes équipements").performScrollTo().performClick()
         ui.onNodeWithText("Équipements ▾").assertExists()
     }
+
+    @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+    @Test fun leaseEditorRetainsTheChosenDateAndCancellationLeavesItUnchanged() {
+        ui.onNodeWithText("Ajouter un logement").performScrollTo().performClick()
+        ui.onNodeWithText("Fin de contrat · Choisir").performClick()
+        ui.onNodeWithText("Saisir la date au clavier").performScrollTo().performClick()
+        ui.onNode(hasSetTextAction() and hasText("Date (JJ/MM/AAAA)")).performTextReplacement("29/02/2028")
+        ui.onNodeWithText("Choisir", substring = false).performClick()
+        ui.onNodeWithText("Fin de contrat · mardi 29 février 2028").performClick()
+        ui.onNodeWithContentDescription("Mois suivant").performClick()
+        ui.onAllNodesWithText("Annuler").onLast().performClick()
+        ui.onNodeWithText("Fin de contrat · mardi 29 février 2028").assertExists()
+    }
 }

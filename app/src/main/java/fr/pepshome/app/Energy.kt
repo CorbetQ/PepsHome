@@ -44,11 +44,11 @@ fun ImportReadings(rows:List<Entry>,version:Int,sections:List<Section>,save:(Lis
             val data=previewCsv(text,rows);validateEntries(rows+data.added,sections);base=version;preview=data;message=""
         }catch(e:Exception){message=e.localizedMessage.orEmpty()}}
     }
-    OutlinedButton(onClick={pick.launch(arrayOf("text/*","application/csv","application/vnd.ms-excel"))}){Text("Importer un CSV")}
+    AtelierOutline(onClick={pick.launch(arrayOf("text/*","application/csv","application/vnd.ms-excel"))}){Text("Importer un CSV")}
     Text("Colonnes : compteur;date;heure;index;remplacement. Utilisez l’identifiant CSV du compteur.")
-    if(message.isNotEmpty())Text(message)
-    preview?.let{batch->AlertDialog(onDismissRequest={preview=null},title={Text("Aperçu de l’import")},text={Text(
+    if(message.isNotEmpty())AtelierNotice(message)
+    preview?.let{batch->AtelierDialog(onDismissRequest={preview=null},title={Text("Aperçu de l’import")},text={Text(
         batch.added.size.toString()+" nouveaux relevés · "+batch.duplicates+" doublons\n"+batch.added.take(6).joinToString("\n"){it.value("day")+" · "+it.value("value")})},
-        confirmButton={TextButton(onClick={if(batch.added.isNotEmpty())save(rows+batch.added,base);preview=null}){Text("Confirmer l’import")}},
-        dismissButton={TextButton(onClick={preview=null}){Text("Annuler")}})}
+        confirmButton={AtelierLink(onClick={if(batch.added.isNotEmpty())save(rows+batch.added,base);preview=null}){Text("Confirmer l’import")}},
+        dismissButton={AtelierLink(onClick={preview=null}){Text("Annuler")}})}
 }

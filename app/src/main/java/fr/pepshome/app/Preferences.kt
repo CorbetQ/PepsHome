@@ -32,21 +32,22 @@ fun Preferences(theme: String, setTheme: (String)->Unit, accent: String, setAcce
     val notifications=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()){granted->status=if(granted)"Notifications autorisées." else "Notifications désactivées dans les réglages Android."}
     PreferenceOptions("Apparence",listOf("Système","Clair","Sombre"),theme,setTheme)
     PreferenceOptions("Couleur d’accent",listOf("Lagune","Terre cuite","Encre"),accent,setAccent)
-    OutlinedCard(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp)){
+    AtelierPanel(Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp)){
         Text("Rappels d’entretien",style=MaterialTheme.typography.titleMedium)
-        if(android.os.Build.VERSION.SDK_INT>=33)TextButton(onClick={notifications.launch(android.Manifest.permission.POST_NOTIFICATIONS)}){Text("Autoriser les notifications")}
+        if(android.os.Build.VERSION.SDK_INT>=33)AtelierLink(onClick={notifications.launch(android.Manifest.permission.POST_NOTIFICATIONS)}){Text("Autoriser les notifications")}
         listOf(true,false).forEach{start->
             val value=if(start)quietStart else quietEnd
-            TextButton(onClick={android.app.TimePickerDialog(context,{_,h,_->
-                if(start)quietStart=h else quietEnd=h
-                prefs.edit().putInt(if(start)"quietStart" else "quietEnd",h).apply()
-            },value,0,true).show()}){Text((if(start)"Début du silence · " else "Fin du silence · ")+value+" h")}
+            AtelierTime(if(start) "Début du silence" else "Fin du silence", java.time.LocalTime.of(value,0), hourOnly=true) { selected ->
+                val h = selected.hour
+                if(start) quietStart=h else quietEnd=h
+                prefs.edit().putInt(if(start) "quietStart" else "quietEnd", h).apply()
+            }
         }
     }}
-    OutlinedCard(Modifier.fillMaxWidth()) { Column(Modifier.padding(18.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+    AtelierPanel(Modifier.fillMaxWidth()) { Column(Modifier.padding(18.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
         Text("Mises à jour",style=MaterialTheme.typography.titleLarge)
         Text("Version installée · "+BuildConfig.VERSION_NAME)
-        Button(enabled=!checking,onClick={
+        AtelierButton(enabled=!checking,onClick={
             checking=true; release=null; apk=null; status="Recherche en cours…"
             scope.launch {
                 try { val next=checkRelease(); release=next?.takeIf { it.code>BuildConfig.VERSION_CODE }
@@ -57,16 +58,16 @@ fun Preferences(theme: String, setTheme: (String)->Unit, accent: String, setAcce
                 finally { checking=false }
             }
         }) { Text("Rechercher une mise à jour") }
-        if(status.isNotBlank()) Text(status,modifier=Modifier.semantics { liveRegion=LiveRegionMode.Polite })
+        if(status.isNotBlank()) AtelierNotice(status)
         release?.let { available ->
-            if(apk==null) OutlinedButton(enabled=!checking,onClick={
+            if(apk==null) AtelierOutline(enabled=!checking,onClick={
                 checking=true; status="Téléchargement et vérification de l’APK…"
                 scope.launch { try { apk=downloadRelease(context,available); status="APK vérifié et prêt à installer." }
                     catch(e:Exception){status=e.localizedMessage ?: "Téléchargement interrompu."}
                     finally {checking=false} }
             }) {Text("Télécharger la version "+available.version)}
         }
-        apk?.let { file -> Button(onClick={
+        apk?.let { file -> AtelierButton(onClick={
             try { if(context.packageManager.canRequestPackageInstalls()) installer(context,file)
                 else {
                     status="Autorisez PepsHome comme source puis revenez ici pour installer."
@@ -78,11 +79,11 @@ fun Preferences(theme: String, setTheme: (String)->Unit, accent: String, setAcce
 }
 @Composable
 private fun PreferenceOptions(label:String,values:List<String>,selected:String,choose:(String)->Unit) {
-    OutlinedCard(Modifier.fillMaxWidth()) { Column(Modifier.padding(16.dp)) {
+    AtelierPanel(Modifier.fillMaxWidth()) { Column(Modifier.padding(16.dp)) {
         Text(label,style=MaterialTheme.typography.titleMedium)
         values.forEach { v -> Row(Modifier.fillMaxWidth().heightIn(min=48.dp)
             .selectable(selected==v,role=Role.RadioButton,onClick={choose(v)}),verticalAlignment=Alignment.CenterVertically) {
-            RadioButton(selected==v,onClick=null); Spacer(Modifier.width(10.dp)); Text(v)
+            AtelierMark(selected==v); Spacer(Modifier.width(10.dp)); Text(v)
         } }
     } }
 }
@@ -97,13 +98,13 @@ fun AccountSettings(store:AccountStore){
     LaunchedEffect(store){try{consent=store.summaryConsent()}catch(e:Exception){message=e.localizedMessage.orEmpty()}}
     Text("Compte et synchronisation",style=MaterialTheme.typography.titleLarge)
     Text(if(pending.isEmpty())"Modifications synchronisées" else pending.size.toString()+" modifications en attente")
-    OutlinedButton(onClick={scope.launch{try{store.flush();store.reload();message="Actualisation terminée."}catch(e:Exception){message=e.localizedMessage.orEmpty()}}}){Text("Synchroniser maintenant")}
-    pending.filter{it.conflict}.forEach {row->TextButton(onClick={discard=row}){Text("Résoudre le conflit · "+row.kind+" "+row.id.take(8))} }
-    discard?.let{row->AlertDialog(onDismissRequest={discard=null},title={Text("Reprendre la version du serveur ?")},text={Text("Les modifications locales de cette fiche seront abandonnées.")},
-        confirmButton={TextButton(onClick={scope.launch{try{store.discardConflict(row);discard=null}catch(e:Exception){message=e.localizedMessage.orEmpty()}}}){Text("Reprendre la version serveur")}},
-        dismissButton={TextButton(onClick={discard=null}){Text("Conserver mes modifications")}})}
-    consent?.let{allow->OutlinedButton(onClick={scope.launch{try{store.consent(!allow);consent=!allow}catch(e:Exception){message=e.localizedMessage.orEmpty()}}}){
+    AtelierOutline(onClick={scope.launch{try{store.flush();store.reload();message="Actualisation terminée."}catch(e:Exception){message=e.localizedMessage.orEmpty()}}}){Text("Synchroniser maintenant")}
+    pending.filter{it.conflict}.forEach {row->AtelierLink(onClick={discard=row}){Text("Résoudre le conflit · "+row.kind+" "+row.id.take(8))} }
+    discard?.let{row->AtelierDialog(onDismissRequest={discard=null},title={Text("Reprendre la version du serveur ?")},text={Text("Les modifications locales de cette fiche seront abandonnées.")},
+        confirmButton={AtelierLink(onClick={scope.launch{try{store.discardConflict(row);discard=null}catch(e:Exception){message=e.localizedMessage.orEmpty()}}}){Text("Reprendre la version serveur")}},
+        dismissButton={AtelierLink(onClick={discard=null}){Text("Conserver mes modifications")}})}
+    consent?.let{allow->AtelierOutline(onClick={scope.launch{try{store.consent(!allow);consent=!allow}catch(e:Exception){message=e.localizedMessage.orEmpty()}}}){
         Text(if(allow)"Révoquer le résumé Peps Suite" else "Partager le résumé avec Peps Suite")}}
-    if(consent==true) TextButton(onClick={scope.launch{try{val s=store.summary();message=if(s==null)"Résumé indisponible." else s.getInt("tasksDue").toString()+" tâches dues · "+s.getInt("warrantiesNear")+" garanties proches"}catch(e:Exception){message=e.localizedMessage.orEmpty()}}}){Text("Consulter le résumé")}
-    if(message.isNotEmpty())Text(message,modifier=Modifier.semantics{liveRegion=LiveRegionMode.Polite})
+    if(consent==true) AtelierLink(onClick={scope.launch{try{val s=store.summary();message=if(s==null)"Résumé indisponible." else s.getInt("tasksDue").toString()+" tâches dues · "+s.getInt("warrantiesNear")+" garanties proches"}catch(e:Exception){message=e.localizedMessage.orEmpty()}}}){Text("Consulter le résumé")}
+    if(message.isNotEmpty())AtelierNotice(message)
 }

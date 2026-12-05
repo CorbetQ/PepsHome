@@ -30,7 +30,7 @@ fun OidcSignIn(connected:(AccountStore)->Unit,failed:(String)->Unit){
                 finally{busy=false;flow="";expected=""}}
         }
     }
-    OutlinedButton(enabled=!busy,onClick={
+    AtelierOutline(enabled=!busy,onClick={
         busy=true
         scope.launch{try{
             val start=AccountStore.startOidc(context)
