@@ -1,0 +1,4269 @@
+From fc974a8d5fd26ef0b2288a6fad7eedc1a5e9e77e Mon Sep 17 00:00:00 2001
+From: Quentin Corbet <qcorbet@gmail.com>
+Date: Sat, 5 Dec 2026 07:39:57 +0000
+Subject: [PATCH] Ajoute les logements et le planning de sortie aux comptes
+ PepsGoal
+
+---
+ apps/server/.env.example                     |    3 +
+ apps/server/drizzle/0012_home_properties.sql |   18 +
+ apps/server/drizzle/meta/0012_snapshot.json  | 3778 ++++++++++++++++++
+ apps/server/drizzle/meta/_journal.json       |    7 +
+ apps/server/src/app.ts                       |    2 +
+ apps/server/src/db/schema.ts                 |   12 +
+ apps/server/src/env.ts                       |    1 +
+ apps/server/src/routes/home.ts               |   49 +
+ apps/server/test/e2e-home.mjs                |   40 +
+ apps/web/build.mjs                           |    5 +
+ apps/web/src/home/config.js                  |    2 +
+ apps/web/src/home/home.css                   |    4 +
+ apps/web/src/home/home.js                    |  144 +
+ apps/web/src/home/icon.svg                   |    1 +
+ apps/web/src/home/index.html                 |    8 +
+ packages/shared/src/home.ts                  |   17 +
+ packages/shared/src/index.ts                 |    1 +
+ 17 files changed, 4092 insertions(+)
+ create mode 100644 apps/server/drizzle/0012_home_properties.sql
+ create mode 100644 apps/server/drizzle/meta/0012_snapshot.json
+ create mode 100644 apps/server/src/routes/home.ts
+ create mode 100644 apps/server/test/e2e-home.mjs
+ create mode 100644 apps/web/src/home/config.js
+ create mode 100644 apps/web/src/home/home.css
+ create mode 100644 apps/web/src/home/home.js
+ create mode 100644 apps/web/src/home/icon.svg
+ create mode 100644 apps/web/src/home/index.html
+ create mode 100644 packages/shared/src/home.ts
+
+diff --git a/apps/server/.env.example b/apps/server/.env.example
+index 568f1dd..fabda6c 100644
+--- a/apps/server/.env.example
++++ b/apps/server/.env.example
+@@ -30,3 +30,6 @@ MAIL_FROM=
+ VAPID_PUBLIC_KEY=
+ VAPID_PRIVATE_KEY=
+ VAPID_SUBJECT=mailto:quentin-corbet@outlook.fr
++
++# Active les routes privées de PepsHome
++HOME_ENABLED=false
+diff --git a/apps/server/drizzle/0012_home_properties.sql b/apps/server/drizzle/0012_home_properties.sql
+new file mode 100644
+index 0000000..ed096eb
+--- /dev/null
++++ b/apps/server/drizzle/0012_home_properties.sql
+@@ -0,0 +1,18 @@
++CREATE TABLE IF NOT EXISTS "home_properties" (
++	"owner_id" uuid NOT NULL,
++	"id" uuid NOT NULL,
++	"name" text NOT NULL,
++	"zone" text NOT NULL,
++	"contract_end" date,
++	"inspections" jsonb DEFAULT '[]'::jsonb NOT NULL,
++	"version" integer DEFAULT 1 NOT NULL,
++	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
++	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
++	CONSTRAINT "home_properties_owner_id_id_pk" PRIMARY KEY("owner_id","id")
++);
++--> statement-breakpoint
++DO $$ BEGIN
++ ALTER TABLE "home_properties" ADD CONSTRAINT "home_properties_owner_id_users_id_fk" FOREIGN KEY ("owner_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
++EXCEPTION
++ WHEN duplicate_object THEN null;
++END $$;
+diff --git a/apps/server/drizzle/meta/0012_snapshot.json b/apps/server/drizzle/meta/0012_snapshot.json
+new file mode 100644
+index 0000000..8b14033
+--- /dev/null
++++ b/apps/server/drizzle/meta/0012_snapshot.json
+@@ -0,0 +1,3778 @@
++{
++  "id": "421bd8a6-2e5f-499c-91a5-627c66b8407e",
++  "prevId": "1e818933-0a7e-4e03-837a-343c4a623a6b",
++  "version": "7",
++  "dialect": "postgresql",
++  "tables": {
++    "public.announcements": {
++      "name": "announcements",
++      "schema": "",
++      "columns": {
++        "id": {
++          "name": "id",
++          "type": "uuid",
++          "primaryKey": true,
++          "notNull": true,
++          "default": "gen_random_uuid()"
++        },
++        "text": {
++          "name": "text",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "tag": {
++          "name": "tag",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "for_new_users": {
++          "name": "for_new_users",
++          "type": "boolean",
++          "primaryKey": false,
++          "notNull": true,
++          "default": true
++        },
++        "created_by": {
++          "name": "created_by",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": false
++        },
++        "created_at": {
++          "name": "created_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "now()"
++        }
++      },
++      "indexes": {},
++      "foreignKeys": {
++        "announcements_created_by_users_id_fk": {
++          "name": "announcements_created_by_users_id_fk",
++          "tableFrom": "announcements",
++          "tableTo": "users",
++          "columnsFrom": [
++            "created_by"
++          ],
++          "columnsTo": [
++            "id"
++          ],
++          "onDelete": "set null",
++          "onUpdate": "no action"
++        }
++      },
++      "compositePrimaryKeys": {},
++      "uniqueConstraints": {}
++    },
++    "public.app_settings": {
++      "name": "app_settings",
++      "schema": "",
++      "columns": {
++        "key": {
++          "name": "key",
++          "type": "text",
++          "primaryKey": true,
++          "notNull": true
++        },
++        "value": {
++          "name": "value",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true
++        }
++      },
++      "indexes": {},
++      "foreignKeys": {},
++      "compositePrimaryKeys": {},
++      "uniqueConstraints": {}
++    },
++    "public.appeals": {
++      "name": "appeals",
++      "schema": "",
++      "columns": {
++        "id": {
++          "name": "id",
++          "type": "uuid",
++          "primaryKey": true,
++          "notNull": true,
++          "default": "gen_random_uuid()"
++        },
++        "user_id": {
++          "name": "user_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "text": {
++          "name": "text",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "status": {
++          "name": "status",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "'pending'"
++        },
++        "answer": {
++          "name": "answer",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "''"
++        },
++        "created_at": {
++          "name": "created_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "now()"
++        },
++        "decided_at": {
++          "name": "decided_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": false
++        },
++        "decided_by": {
++          "name": "decided_by",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": false
++        }
++      },
++      "indexes": {},
++      "foreignKeys": {
++        "appeals_user_id_users_id_fk": {
++          "name": "appeals_user_id_users_id_fk",
++          "tableFrom": "appeals",
++          "tableTo": "users",
++          "columnsFrom": [
++            "user_id"
++          ],
++          "columnsTo": [
++            "id"
++          ],
++          "onDelete": "cascade",
++          "onUpdate": "no action"
++        },
++        "appeals_decided_by_users_id_fk": {
++          "name": "appeals_decided_by_users_id_fk",
++          "tableFrom": "appeals",
++          "tableTo": "users",
++          "columnsFrom": [
++            "decided_by"
++          ],
++          "columnsTo": [
++            "id"
++          ],
++          "onDelete": "set null",
++          "onUpdate": "no action"
++        }
++      },
++      "compositePrimaryKeys": {},
++      "uniqueConstraints": {}
++    },
++    "public.attachments": {
++      "name": "attachments",
++      "schema": "",
++      "columns": {
++        "id": {
++          "name": "id",
++          "type": "uuid",
++          "primaryKey": true,
++          "notNull": true,
++          "default": "gen_random_uuid()"
++        },
++        "owner_id": {
++          "name": "owner_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "size": {
++          "name": "size",
++          "type": "integer",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "created_at": {
++          "name": "created_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "now()"
++        }
++      },
++      "indexes": {},
++      "foreignKeys": {
++        "attachments_owner_id_users_id_fk": {
++          "name": "attachments_owner_id_users_id_fk",
++          "tableFrom": "attachments",
++          "tableTo": "users",
++          "columnsFrom": [
++            "owner_id"
++          ],
++          "columnsTo": [
++            "id"
++          ],
++          "onDelete": "cascade",
++          "onUpdate": "no action"
++        }
++      },
++      "compositePrimaryKeys": {},
++      "uniqueConstraints": {}
++    },
++    "public.blocks": {
++      "name": "blocks",
++      "schema": "",
++      "columns": {
++        "blocker_id": {
++          "name": "blocker_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "blocked_id": {
++          "name": "blocked_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "created_at": {
++          "name": "created_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "now()"
++        }
++      },
++      "indexes": {},
++      "foreignKeys": {
++        "blocks_blocker_id_users_id_fk": {
++          "name": "blocks_blocker_id_users_id_fk",
++          "tableFrom": "blocks",
++          "tableTo": "users",
++          "columnsFrom": [
++            "blocker_id"
++          ],
++          "columnsTo": [
++            "id"
++          ],
++          "onDelete": "cascade",
++          "onUpdate": "no action"
++        },
++        "blocks_blocked_id_users_id_fk": {
++          "name": "blocks_blocked_id_users_id_fk",
++          "tableFrom": "blocks",
++          "tableTo": "users",
++          "columnsFrom": [
++            "blocked_id"
++          ],
++          "columnsTo": [
++            "id"
++          ],
++          "onDelete": "cascade",
++          "onUpdate": "no action"
++        }
++      },
++      "compositePrimaryKeys": {
++        "blocks_blocker_id_blocked_id_pk": {
++          "name": "blocks_blocker_id_blocked_id_pk",
++          "columns": [
++            "blocker_id",
++            "blocked_id"
++          ]
++        }
++      },
++      "uniqueConstraints": {}
++    },
++    "public.challenge_days": {
++      "name": "challenge_days",
++      "schema": "",
++      "columns": {
++        "challenge_id": {
++          "name": "challenge_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "user_id": {
++          "name": "user_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "day": {
++          "name": "day",
++          "type": "date",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "created_at": {
++          "name": "created_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "now()"
++        }
++      },
++      "indexes": {},
++      "foreignKeys": {
++        "challenge_days_challenge_id_challenges_id_fk": {
++          "name": "challenge_days_challenge_id_challenges_id_fk",
++          "tableFrom": "challenge_days",
++          "tableTo": "challenges",
++          "columnsFrom": [
++            "challenge_id"
++          ],
++          "columnsTo": [
++            "id"
++          ],
++          "onDelete": "cascade",
++          "onUpdate": "no action"
++        },
++        "challenge_days_user_id_users_id_fk": {
++          "name": "challenge_days_user_id_users_id_fk",
++          "tableFrom": "challenge_days",
++          "tableTo": "users",
++          "columnsFrom": [
++            "user_id"
++          ],
++          "columnsTo": [
++            "id"
++          ],
++          "onDelete": "cascade",
++          "onUpdate": "no action"
++        }
++      },
++      "compositePrimaryKeys": {
++        "challenge_days_challenge_id_user_id_day_pk": {
++          "name": "challenge_days_challenge_id_user_id_day_pk",
++          "columns": [
++            "challenge_id",
++            "user_id",
++            "day"
++          ]
++        }
++      },
++      "uniqueConstraints": {}
++    },
++    "public.challenge_members": {
++      "name": "challenge_members",
++      "schema": "",
++      "columns": {
++        "challenge_id": {
++          "name": "challenge_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "user_id": {
++          "name": "user_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "joined_at": {
++          "name": "joined_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "now()"
++        }
++      },
++      "indexes": {},
++      "foreignKeys": {
++        "challenge_members_challenge_id_challenges_id_fk": {
++          "name": "challenge_members_challenge_id_challenges_id_fk",
++          "tableFrom": "challenge_members",
++          "tableTo": "challenges",
++          "columnsFrom": [
++            "challenge_id"
++          ],
++          "columnsTo": [
++            "id"
++          ],
++          "onDelete": "cascade",
++          "onUpdate": "no action"
++        },
++        "challenge_members_user_id_users_id_fk": {
++          "name": "challenge_members_user_id_users_id_fk",
++          "tableFrom": "challenge_members",
++          "tableTo": "users",
++          "columnsFrom": [
++            "user_id"
++          ],
++          "columnsTo": [
++            "id"
++          ],
++          "onDelete": "cascade",
++          "onUpdate": "no action"
++        }
++      },
++      "compositePrimaryKeys": {
++        "challenge_members_challenge_id_user_id_pk": {
++          "name": "challenge_members_challenge_id_user_id_pk",
++          "columns": [
++            "challenge_id",
++            "user_id"
++          ]
++        }
++      },
++      "uniqueConstraints": {}
++    },
++    "public.challenges": {
++      "name": "challenges",
++      "schema": "",
++      "columns": {
++        "id": {
++          "name": "id",
++          "type": "uuid",
++          "primaryKey": true,
++          "notNull": true,
++          "default": "gen_random_uuid()"
++        },
++        "title": {
++          "name": "title",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "emoji": {
++          "name": "emoji",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "'🏁'"
++        },
++        "description": {
++          "name": "description",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "''"
++        },
++        "starts_on": {
++          "name": "starts_on",
++          "type": "date",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "ends_on": {
++          "name": "ends_on",
++          "type": "date",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "created_by": {
++          "name": "created_by",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": false
++        },
++        "created_at": {
++          "name": "created_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "now()"
++        },
++        "deleted_at": {
++          "name": "deleted_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": false
++        }
++      },
++      "indexes": {
++        "challenges_ends_idx": {
++          "name": "challenges_ends_idx",
++          "columns": [
++            {
++              "expression": "ends_on",
++              "isExpression": false,
++              "asc": true,
++              "nulls": "last"
++            }
++          ],
++          "isUnique": false,
++          "concurrently": false,
++          "method": "btree",
++          "with": {}
++        }
++      },
++      "foreignKeys": {
++        "challenges_created_by_users_id_fk": {
++          "name": "challenges_created_by_users_id_fk",
++          "tableFrom": "challenges",
++          "tableTo": "users",
++          "columnsFrom": [
++            "created_by"
++          ],
++          "columnsTo": [
++            "id"
++          ],
++          "onDelete": "set null",
++          "onUpdate": "no action"
++        }
++      },
++      "compositePrimaryKeys": {},
++      "uniqueConstraints": {}
++    },
++    "public.chat_group_members": {
++      "name": "chat_group_members",
++      "schema": "",
++      "columns": {
++        "group_id": {
++          "name": "group_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "user_id": {
++          "name": "user_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "joined_at": {
++          "name": "joined_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "now()"
++        },
++        "last_read_at": {
++          "name": "last_read_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "now()"
++        }
++      },
++      "indexes": {
++        "chat_group_members_user_idx": {
++          "name": "chat_group_members_user_idx",
++          "columns": [
++            {
++              "expression": "user_id",
++              "isExpression": false,
++              "asc": true,
++              "nulls": "last"
++            }
++          ],
++          "isUnique": false,
++          "concurrently": false,
++          "method": "btree",
++          "with": {}
++        }
++      },
++      "foreignKeys": {
++        "chat_group_members_group_id_chat_groups_id_fk": {
++          "name": "chat_group_members_group_id_chat_groups_id_fk",
++          "tableFrom": "chat_group_members",
++          "tableTo": "chat_groups",
++          "columnsFrom": [
++            "group_id"
++          ],
++          "columnsTo": [
++            "id"
++          ],
++          "onDelete": "cascade",
++          "onUpdate": "no action"
++        },
++        "chat_group_members_user_id_users_id_fk": {
++          "name": "chat_group_members_user_id_users_id_fk",
++          "tableFrom": "chat_group_members",
++          "tableTo": "users",
++          "columnsFrom": [
++            "user_id"
++          ],
++          "columnsTo": [
++            "id"
++          ],
++          "onDelete": "cascade",
++          "onUpdate": "no action"
++        }
++      },
++      "compositePrimaryKeys": {
++        "chat_group_members_group_id_user_id_pk": {
++          "name": "chat_group_members_group_id_user_id_pk",
++          "columns": [
++            "group_id",
++            "user_id"
++          ]
++        }
++      },
++      "uniqueConstraints": {}
++    },
++    "public.chat_groups": {
++      "name": "chat_groups",
++      "schema": "",
++      "columns": {
++        "id": {
++          "name": "id",
++          "type": "uuid",
++          "primaryKey": true,
++          "notNull": true,
++          "default": "gen_random_uuid()"
++        },
++        "name": {
++          "name": "name",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "emoji": {
++          "name": "emoji",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "'💬'"
++        },
++        "owner_id": {
++          "name": "owner_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": false
++        },
++        "members_changed_at": {
++          "name": "members_changed_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "now()"
++        },
++        "created_at": {
++          "name": "created_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "now()"
++        }
++      },
++      "indexes": {},
++      "foreignKeys": {
++        "chat_groups_owner_id_users_id_fk": {
++          "name": "chat_groups_owner_id_users_id_fk",
++          "tableFrom": "chat_groups",
++          "tableTo": "users",
++          "columnsFrom": [
++            "owner_id"
++          ],
++          "columnsTo": [
++            "id"
++          ],
++          "onDelete": "set null",
++          "onUpdate": "no action"
++        }
++      },
++      "compositePrimaryKeys": {},
++      "uniqueConstraints": {}
++    },
++    "public.checkins": {
++      "name": "checkins",
++      "schema": "",
++      "columns": {
++        "id": {
++          "name": "id",
++          "type": "uuid",
++          "primaryKey": true,
++          "notNull": true
++        },
++        "goal_id": {
++          "name": "goal_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "user_id": {
++          "name": "user_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "date": {
++          "name": "date",
++          "type": "date",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "kind": {
++          "name": "kind",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "value": {
++          "name": "value",
++          "type": "double precision",
++          "primaryKey": false,
++          "notNull": true,
++          "default": 1
++        },
++        "points": {
++          "name": "points",
++          "type": "integer",
++          "primaryKey": false,
++          "notNull": true,
++          "default": 0
++        },
++        "pending": {
++          "name": "pending",
++          "type": "boolean",
++          "primaryKey": false,
++          "notNull": true,
++          "default": false
++        },
++        "task_id": {
++          "name": "task_id",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": false
++        },
++        "created_at": {
++          "name": "created_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "updated_at": {
++          "name": "updated_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "deleted_at": {
++          "name": "deleted_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": false
++        },
++        "rev": {
++          "name": "rev",
++          "type": "bigint",
++          "primaryKey": false,
++          "notNull": true
++        }
++      },
++      "indexes": {
++        "checkins_user_rev_idx": {
++          "name": "checkins_user_rev_idx",
++          "columns": [
++            {
++              "expression": "user_id",
++              "isExpression": false,
++              "asc": true,
++              "nulls": "last"
++            },
++            {
++              "expression": "rev",
++              "isExpression": false,
++              "asc": true,
++              "nulls": "last"
++            }
++          ],
++          "isUnique": false,
++          "concurrently": false,
++          "method": "btree",
++          "with": {}
++        },
++        "checkins_goal_idx": {
++          "name": "checkins_goal_idx",
++          "columns": [
++            {
++              "expression": "goal_id",
++              "isExpression": false,
++              "asc": true,
++              "nulls": "last"
++            }
++          ],
++          "isUnique": false,
++          "concurrently": false,
++          "method": "btree",
++          "with": {}
++        }
++      },
++      "foreignKeys": {
++        "checkins_goal_id_goals_id_fk": {
++          "name": "checkins_goal_id_goals_id_fk",
++          "tableFrom": "checkins",
++          "tableTo": "goals",
++          "columnsFrom": [
++            "goal_id"
++          ],
++          "columnsTo": [
++            "id"
++          ],
++          "onDelete": "cascade",
++          "onUpdate": "no action"
++        },
++        "checkins_user_id_users_id_fk": {
++          "name": "checkins_user_id_users_id_fk",
++          "tableFrom": "checkins",
++          "tableTo": "users",
++          "columnsFrom": [
++            "user_id"
++          ],
++          "columnsTo": [
++            "id"
++          ],
++          "onDelete": "cascade",
++          "onUpdate": "no action"
++        }
++      },
++      "compositePrimaryKeys": {},
++      "uniqueConstraints": {}
++    },
++    "public.cheer_credits": {
++      "name": "cheer_credits",
++      "schema": "",
++      "columns": {
++        "post_id": {
++          "name": "post_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "user_id": {
++          "name": "user_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "author_id": {
++          "name": "author_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": true
++        }
++      },
++      "indexes": {
++        "cheer_credits_author_idx": {
++          "name": "cheer_credits_author_idx",
++          "columns": [
++            {
++              "expression": "author_id",
++              "isExpression": false,
++              "asc": true,
++              "nulls": "last"
++            }
++          ],
++          "isUnique": false,
++          "concurrently": false,
++          "method": "btree",
++          "with": {}
++        }
++      },
++      "foreignKeys": {
++        "cheer_credits_post_id_posts_id_fk": {
++          "name": "cheer_credits_post_id_posts_id_fk",
++          "tableFrom": "cheer_credits",
++          "tableTo": "posts",
++          "columnsFrom": [
++            "post_id"
++          ],
++          "columnsTo": [
++            "id"
++          ],
++          "onDelete": "cascade",
++          "onUpdate": "no action"
++        },
++        "cheer_credits_user_id_users_id_fk": {
++          "name": "cheer_credits_user_id_users_id_fk",
++          "tableFrom": "cheer_credits",
++          "tableTo": "users",
++          "columnsFrom": [
++            "user_id"
++          ],
++          "columnsTo": [
++            "id"
++          ],
++          "onDelete": "cascade",
++          "onUpdate": "no action"
++        },
++        "cheer_credits_author_id_users_id_fk": {
++          "name": "cheer_credits_author_id_users_id_fk",
++          "tableFrom": "cheer_credits",
++          "tableTo": "users",
++          "columnsFrom": [
++            "author_id"
++          ],
++          "columnsTo": [
++            "id"
++          ],
++          "onDelete": "cascade",
++          "onUpdate": "no action"
++        }
++      },
++      "compositePrimaryKeys": {
++        "cheer_credits_post_id_user_id_pk": {
++          "name": "cheer_credits_post_id_user_id_pk",
++          "columns": [
++            "post_id",
++            "user_id"
++          ]
++        }
++      },
++      "uniqueConstraints": {}
++    },
++    "public.comments": {
++      "name": "comments",
++      "schema": "",
++      "columns": {
++        "id": {
++          "name": "id",
++          "type": "uuid",
++          "primaryKey": true,
++          "notNull": true,
++          "default": "gen_random_uuid()"
++        },
++        "post_id": {
++          "name": "post_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "author_id": {
++          "name": "author_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "text": {
++          "name": "text",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "created_at": {
++          "name": "created_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "now()"
++        },
++        "deleted_at": {
++          "name": "deleted_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": false
++        }
++      },
++      "indexes": {},
++      "foreignKeys": {
++        "comments_post_id_posts_id_fk": {
++          "name": "comments_post_id_posts_id_fk",
++          "tableFrom": "comments",
++          "tableTo": "posts",
++          "columnsFrom": [
++            "post_id"
++          ],
++          "columnsTo": [
++            "id"
++          ],
++          "onDelete": "cascade",
++          "onUpdate": "no action"
++        },
++        "comments_author_id_users_id_fk": {
++          "name": "comments_author_id_users_id_fk",
++          "tableFrom": "comments",
++          "tableTo": "users",
++          "columnsFrom": [
++            "author_id"
++          ],
++          "columnsTo": [
++            "id"
++          ],
++          "onDelete": "cascade",
++          "onUpdate": "no action"
++        }
++      },
++      "compositePrimaryKeys": {},
++      "uniqueConstraints": {}
++    },
++    "public.content_items": {
++      "name": "content_items",
++      "schema": "",
++      "columns": {
++        "id": {
++          "name": "id",
++          "type": "uuid",
++          "primaryKey": true,
++          "notNull": true,
++          "default": "gen_random_uuid()"
++        },
++        "type": {
++          "name": "type",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "slug": {
++          "name": "slug",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "version": {
++          "name": "version",
++          "type": "integer",
++          "primaryKey": false,
++          "notNull": true,
++          "default": 1
++        },
++        "name": {
++          "name": "name",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "description": {
++          "name": "description",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "''"
++        },
++        "author": {
++          "name": "author",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "''"
++        },
++        "price": {
++          "name": "price",
++          "type": "integer",
++          "primaryKey": false,
++          "notNull": true,
++          "default": 0
++        },
++        "status": {
++          "name": "status",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "'draft'"
++        },
++        "content": {
++          "name": "content",
++          "type": "jsonb",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "'{}'::jsonb"
++        },
++        "files": {
++          "name": "files",
++          "type": "jsonb",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "'[]'::jsonb"
++        },
++        "created_by": {
++          "name": "created_by",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": false
++        },
++        "creator_id": {
++          "name": "creator_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": false
++        },
++        "review_note": {
++          "name": "review_note",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "''"
++        },
++        "sales": {
++          "name": "sales",
++          "type": "integer",
++          "primaryKey": false,
++          "notNull": true,
++          "default": 0
++        },
++        "created_at": {
++          "name": "created_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "now()"
++        },
++        "updated_at": {
++          "name": "updated_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "now()"
++        },
++        "published_at": {
++          "name": "published_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": false
++        }
++      },
++      "indexes": {
++        "content_items_type_slug_idx": {
++          "name": "content_items_type_slug_idx",
++          "columns": [
++            {
++              "expression": "type",
++              "isExpression": false,
++              "asc": true,
++              "nulls": "last"
++            },
++            {
++              "expression": "slug",
++              "isExpression": false,
++              "asc": true,
++              "nulls": "last"
++            }
++          ],
++          "isUnique": true,
++          "concurrently": false,
++          "method": "btree",
++          "with": {}
++        },
++        "content_items_status_updated_idx": {
++          "name": "content_items_status_updated_idx",
++          "columns": [
++            {
++              "expression": "status",
++              "isExpression": false,
++              "asc": true,
++              "nulls": "last"
++            },
++            {
++              "expression": "updated_at",
++              "isExpression": false,
++              "asc": true,
++              "nulls": "last"
++            }
++          ],
++          "isUnique": false,
++          "concurrently": false,
++          "method": "btree",
++          "with": {}
++        },
++        "content_items_creator_idx": {
++          "name": "content_items_creator_idx",
++          "columns": [
++            {
++              "expression": "creator_id",
++              "isExpression": false,
++              "asc": true,
++              "nulls": "last"
++            }
++          ],
++          "isUnique": false,
++          "concurrently": false,
++          "method": "btree",
++          "with": {}
++        }
++      },
++      "foreignKeys": {
++        "content_items_created_by_users_id_fk": {
++          "name": "content_items_created_by_users_id_fk",
++          "tableFrom": "content_items",
++          "tableTo": "users",
++          "columnsFrom": [
++            "created_by"
++          ],
++          "columnsTo": [
++            "id"
++          ],
++          "onDelete": "set null",
++          "onUpdate": "no action"
++        },
++        "content_items_creator_id_users_id_fk": {
++          "name": "content_items_creator_id_users_id_fk",
++          "tableFrom": "content_items",
++          "tableTo": "users",
++          "columnsFrom": [
++            "creator_id"
++          ],
++          "columnsTo": [
++            "id"
++          ],
++          "onDelete": "cascade",
++          "onUpdate": "no action"
++        }
++      },
++      "compositePrimaryKeys": {},
++      "uniqueConstraints": {}
++    },
++    "public.content_purchases": {
++      "name": "content_purchases",
++      "schema": "",
++      "columns": {
++        "id": {
++          "name": "id",
++          "type": "uuid",
++          "primaryKey": true,
++          "notNull": true,
++          "default": "gen_random_uuid()"
++        },
++        "content_id": {
++          "name": "content_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "buyer_id": {
++          "name": "buyer_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "seller_id": {
++          "name": "seller_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": false
++        },
++        "price": {
++          "name": "price",
++          "type": "integer",
++          "primaryKey": false,
++          "notNull": true,
++          "default": 0
++        },
++        "created_at": {
++          "name": "created_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "now()"
++        }
++      },
++      "indexes": {
++        "content_purchases_content_buyer_idx": {
++          "name": "content_purchases_content_buyer_idx",
++          "columns": [
++            {
++              "expression": "content_id",
++              "isExpression": false,
++              "asc": true,
++              "nulls": "last"
++            },
++            {
++              "expression": "buyer_id",
++              "isExpression": false,
++              "asc": true,
++              "nulls": "last"
++            }
++          ],
++          "isUnique": true,
++          "concurrently": false,
++          "method": "btree",
++          "with": {}
++        },
++        "content_purchases_seller_idx": {
++          "name": "content_purchases_seller_idx",
++          "columns": [
++            {
++              "expression": "seller_id",
++              "isExpression": false,
++              "asc": true,
++              "nulls": "last"
++            },
++            {
++              "expression": "created_at",
++              "isExpression": false,
++              "asc": true,
++              "nulls": "last"
++            }
++          ],
++          "isUnique": false,
++          "concurrently": false,
++          "method": "btree",
++          "with": {}
++        },
++        "content_purchases_buyer_idx": {
++          "name": "content_purchases_buyer_idx",
++          "columns": [
++            {
++              "expression": "buyer_id",
++              "isExpression": false,
++              "asc": true,
++              "nulls": "last"
++            }
++          ],
++          "isUnique": false,
++          "concurrently": false,
++          "method": "btree",
++          "with": {}
++        }
++      },
++      "foreignKeys": {
++        "content_purchases_content_id_content_items_id_fk": {
++          "name": "content_purchases_content_id_content_items_id_fk",
++          "tableFrom": "content_purchases",
++          "tableTo": "content_items",
++          "columnsFrom": [
++            "content_id"
++          ],
++          "columnsTo": [
++            "id"
++          ],
++          "onDelete": "cascade",
++          "onUpdate": "no action"
++        },
++        "content_purchases_buyer_id_users_id_fk": {
++          "name": "content_purchases_buyer_id_users_id_fk",
++          "tableFrom": "content_purchases",
++          "tableTo": "users",
++          "columnsFrom": [
++            "buyer_id"
++          ],
++          "columnsTo": [
++            "id"
++          ],
++          "onDelete": "cascade",
++          "onUpdate": "no action"
++        },
++        "content_purchases_seller_id_users_id_fk": {
++          "name": "content_purchases_seller_id_users_id_fk",
++          "tableFrom": "content_purchases",
++          "tableTo": "users",
++          "columnsFrom": [
++            "seller_id"
++          ],
++          "columnsTo": [
++            "id"
++          ],
++          "onDelete": "set null",
++          "onUpdate": "no action"
++        }
++      },
++      "compositePrimaryKeys": {},
++      "uniqueConstraints": {}
++    },
++    "public.e2e_devices": {
++      "name": "e2e_devices",
++      "schema": "",
++      "columns": {
++        "id": {
++          "name": "id",
++          "type": "uuid",
++          "primaryKey": true,
++          "notNull": true,
++          "default": "gen_random_uuid()"
++        },
++        "user_id": {
++          "name": "user_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "public_key": {
++          "name": "public_key",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "created_at": {
++          "name": "created_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "now()"
++        },
++        "last_seen_at": {
++          "name": "last_seen_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "now()"
++        }
++      },
++      "indexes": {
++        "e2e_devices_user_idx": {
++          "name": "e2e_devices_user_idx",
++          "columns": [
++            {
++              "expression": "user_id",
++              "isExpression": false,
++              "asc": true,
++              "nulls": "last"
++            }
++          ],
++          "isUnique": false,
++          "concurrently": false,
++          "method": "btree",
++          "with": {}
++        }
++      },
++      "foreignKeys": {
++        "e2e_devices_user_id_users_id_fk": {
++          "name": "e2e_devices_user_id_users_id_fk",
++          "tableFrom": "e2e_devices",
++          "tableTo": "users",
++          "columnsFrom": [
++            "user_id"
++          ],
++          "columnsTo": [
++            "id"
++          ],
++          "onDelete": "cascade",
++          "onUpdate": "no action"
++        }
++      },
++      "compositePrimaryKeys": {},
++      "uniqueConstraints": {}
++    },
++    "public.e2e_envelopes": {
++      "name": "e2e_envelopes",
++      "schema": "",
++      "columns": {
++        "key_id": {
++          "name": "key_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "device_id": {
++          "name": "device_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "sender_public_key": {
++          "name": "sender_public_key",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "nonce": {
++          "name": "nonce",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "box": {
++          "name": "box",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "created_at": {
++          "name": "created_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "now()"
++        }
++      },
++      "indexes": {},
++      "foreignKeys": {
++        "e2e_envelopes_key_id_e2e_pair_keys_key_id_fk": {
++          "name": "e2e_envelopes_key_id_e2e_pair_keys_key_id_fk",
++          "tableFrom": "e2e_envelopes",
++          "tableTo": "e2e_pair_keys",
++          "columnsFrom": [
++            "key_id"
++          ],
++          "columnsTo": [
++            "key_id"
++          ],
++          "onDelete": "cascade",
++          "onUpdate": "no action"
++        },
++        "e2e_envelopes_device_id_e2e_devices_id_fk": {
++          "name": "e2e_envelopes_device_id_e2e_devices_id_fk",
++          "tableFrom": "e2e_envelopes",
++          "tableTo": "e2e_devices",
++          "columnsFrom": [
++            "device_id"
++          ],
++          "columnsTo": [
++            "id"
++          ],
++          "onDelete": "cascade",
++          "onUpdate": "no action"
++        }
++      },
++      "compositePrimaryKeys": {
++        "e2e_envelopes_key_id_device_id_pk": {
++          "name": "e2e_envelopes_key_id_device_id_pk",
++          "columns": [
++            "key_id",
++            "device_id"
++          ]
++        }
++      },
++      "uniqueConstraints": {}
++    },
++    "public.e2e_pair_keys": {
++      "name": "e2e_pair_keys",
++      "schema": "",
++      "columns": {
++        "key_id": {
++          "name": "key_id",
++          "type": "uuid",
++          "primaryKey": true,
++          "notNull": true
++        },
++        "user_a": {
++          "name": "user_a",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": false
++        },
++        "user_b": {
++          "name": "user_b",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": false
++        },
++        "group_id": {
++          "name": "group_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": false
++        },
++        "created_by": {
++          "name": "created_by",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": false
++        },
++        "created_at": {
++          "name": "created_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "now()"
++        }
++      },
++      "indexes": {
++        "e2e_pair_keys_pair_idx": {
++          "name": "e2e_pair_keys_pair_idx",
++          "columns": [
++            {
++              "expression": "user_a",
++              "isExpression": false,
++              "asc": true,
++              "nulls": "last"
++            },
++            {
++              "expression": "user_b",
++              "isExpression": false,
++              "asc": true,
++              "nulls": "last"
++            },
++            {
++              "expression": "created_at",
++              "isExpression": false,
++              "asc": true,
++              "nulls": "last"
++            }
++          ],
++          "isUnique": false,
++          "concurrently": false,
++          "method": "btree",
++          "with": {}
++        },
++        "e2e_pair_keys_group_idx": {
++          "name": "e2e_pair_keys_group_idx",
++          "columns": [
++            {
++              "expression": "group_id",
++              "isExpression": false,
++              "asc": true,
++              "nulls": "last"
++            },
++            {
++              "expression": "created_at",
++              "isExpression": false,
++              "asc": true,
++              "nulls": "last"
++            }
++          ],
++          "isUnique": false,
++          "concurrently": false,
++          "method": "btree",
++          "with": {}
++        }
++      },
++      "foreignKeys": {
++        "e2e_pair_keys_user_a_users_id_fk": {
++          "name": "e2e_pair_keys_user_a_users_id_fk",
++          "tableFrom": "e2e_pair_keys",
++          "tableTo": "users",
++          "columnsFrom": [
++            "user_a"
++          ],
++          "columnsTo": [
++            "id"
++          ],
++          "onDelete": "cascade",
++          "onUpdate": "no action"
++        },
++        "e2e_pair_keys_user_b_users_id_fk": {
++          "name": "e2e_pair_keys_user_b_users_id_fk",
++          "tableFrom": "e2e_pair_keys",
++          "tableTo": "users",
++          "columnsFrom": [
++            "user_b"
++          ],
++          "columnsTo": [
++            "id"
++          ],
++          "onDelete": "cascade",
++          "onUpdate": "no action"
++        },
++        "e2e_pair_keys_group_id_chat_groups_id_fk": {
++          "name": "e2e_pair_keys_group_id_chat_groups_id_fk",
++          "tableFrom": "e2e_pair_keys",
++          "tableTo": "chat_groups",
++          "columnsFrom": [
++            "group_id"
++          ],
++          "columnsTo": [
++            "id"
++          ],
++          "onDelete": "cascade",
++          "onUpdate": "no action"
++        },
++        "e2e_pair_keys_created_by_users_id_fk": {
++          "name": "e2e_pair_keys_created_by_users_id_fk",
++          "tableFrom": "e2e_pair_keys",
++          "tableTo": "users",
++          "columnsFrom": [
++            "created_by"
++          ],
++          "columnsTo": [
++            "id"
++          ],
++          "onDelete": "set null",
++          "onUpdate": "no action"
++        }
++      },
++      "compositePrimaryKeys": {},
++      "uniqueConstraints": {}
++    },
++    "public.e2e_vault_keys": {
++      "name": "e2e_vault_keys",
++      "schema": "",
++      "columns": {
++        "user_id": {
++          "name": "user_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "key_id": {
++          "name": "key_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "nonce": {
++          "name": "nonce",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "box": {
++          "name": "box",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "created_at": {
++          "name": "created_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "now()"
++        }
++      },
++      "indexes": {},
++      "foreignKeys": {
++        "e2e_vault_keys_user_id_users_id_fk": {
++          "name": "e2e_vault_keys_user_id_users_id_fk",
++          "tableFrom": "e2e_vault_keys",
++          "tableTo": "users",
++          "columnsFrom": [
++            "user_id"
++          ],
++          "columnsTo": [
++            "id"
++          ],
++          "onDelete": "cascade",
++          "onUpdate": "no action"
++        }
++      },
++      "compositePrimaryKeys": {
++        "e2e_vault_keys_user_id_key_id_pk": {
++          "name": "e2e_vault_keys_user_id_key_id_pk",
++          "columns": [
++            "user_id",
++            "key_id"
++          ]
++        }
++      },
++      "uniqueConstraints": {}
++    },
++    "public.e2e_vaults": {
++      "name": "e2e_vaults",
++      "schema": "",
++      "columns": {
++        "user_id": {
++          "name": "user_id",
++          "type": "uuid",
++          "primaryKey": true,
++          "notNull": true
++        },
++        "salt": {
++          "name": "salt",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "iterations": {
++          "name": "iterations",
++          "type": "integer",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "check": {
++          "name": "check",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "wrapped_key": {
++          "name": "wrapped_key",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": false
++        },
++        "kcv": {
++          "name": "kcv",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": false
++        },
++        "updated_at": {
++          "name": "updated_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "now()"
++        }
++      },
++      "indexes": {},
++      "foreignKeys": {
++        "e2e_vaults_user_id_users_id_fk": {
++          "name": "e2e_vaults_user_id_users_id_fk",
++          "tableFrom": "e2e_vaults",
++          "tableTo": "users",
++          "columnsFrom": [
++            "user_id"
++          ],
++          "columnsTo": [
++            "id"
++          ],
++          "onDelete": "cascade",
++          "onUpdate": "no action"
++        }
++      },
++      "compositePrimaryKeys": {},
++      "uniqueConstraints": {}
++    },
++    "public.friendships": {
++      "name": "friendships",
++      "schema": "",
++      "columns": {
++        "id": {
++          "name": "id",
++          "type": "uuid",
++          "primaryKey": true,
++          "notNull": true,
++          "default": "gen_random_uuid()"
++        },
++        "requester_id": {
++          "name": "requester_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "addressee_id": {
++          "name": "addressee_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "status": {
++          "name": "status",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "'pending'"
++        },
++        "created_at": {
++          "name": "created_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "now()"
++        }
++      },
++      "indexes": {
++        "friendships_pair_idx": {
++          "name": "friendships_pair_idx",
++          "columns": [
++            {
++              "expression": "requester_id",
++              "isExpression": false,
++              "asc": true,
++              "nulls": "last"
++            },
++            {
++              "expression": "addressee_id",
++              "isExpression": false,
++              "asc": true,
++              "nulls": "last"
++            }
++          ],
++          "isUnique": true,
++          "concurrently": false,
++          "method": "btree",
++          "with": {}
++        }
++      },
++      "foreignKeys": {
++        "friendships_requester_id_users_id_fk": {
++          "name": "friendships_requester_id_users_id_fk",
++          "tableFrom": "friendships",
++          "tableTo": "users",
++          "columnsFrom": [
++            "requester_id"
++          ],
++          "columnsTo": [
++            "id"
++          ],
++          "onDelete": "cascade",
++          "onUpdate": "no action"
++        },
++        "friendships_addressee_id_users_id_fk": {
++          "name": "friendships_addressee_id_users_id_fk",
++          "tableFrom": "friendships",
++          "tableTo": "users",
++          "columnsFrom": [
++            "addressee_id"
++          ],
++          "columnsTo": [
++            "id"
++          ],
++          "onDelete": "cascade",
++          "onUpdate": "no action"
++        }
++      },
++      "compositePrimaryKeys": {},
++      "uniqueConstraints": {}
++    },
++    "public.goal_groups": {
++      "name": "goal_groups",
++      "schema": "",
++      "columns": {
++        "id": {
++          "name": "id",
++          "type": "uuid",
++          "primaryKey": true,
++          "notNull": true
++        },
++        "owner_id": {
++          "name": "owner_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "name": {
++          "name": "name",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "icon": {
++          "name": "icon",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "'📁'"
++        },
++        "updated_at": {
++          "name": "updated_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "deleted_at": {
++          "name": "deleted_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": false
++        },
++        "rev": {
++          "name": "rev",
++          "type": "bigint",
++          "primaryKey": false,
++          "notNull": true
++        }
++      },
++      "indexes": {
++        "goal_groups_owner_rev_idx": {
++          "name": "goal_groups_owner_rev_idx",
++          "columns": [
++            {
++              "expression": "owner_id",
++              "isExpression": false,
++              "asc": true,
++              "nulls": "last"
++            },
++            {
++              "expression": "rev",
++              "isExpression": false,
++              "asc": true,
++              "nulls": "last"
++            }
++          ],
++          "isUnique": false,
++          "concurrently": false,
++          "method": "btree",
++          "with": {}
++        }
++      },
++      "foreignKeys": {
++        "goal_groups_owner_id_users_id_fk": {
++          "name": "goal_groups_owner_id_users_id_fk",
++          "tableFrom": "goal_groups",
++          "tableTo": "users",
++          "columnsFrom": [
++            "owner_id"
++          ],
++          "columnsTo": [
++            "id"
++          ],
++          "onDelete": "cascade",
++          "onUpdate": "no action"
++        }
++      },
++      "compositePrimaryKeys": {},
++      "uniqueConstraints": {}
++    },
++    "public.goal_members": {
++      "name": "goal_members",
++      "schema": "",
++      "columns": {
++        "goal_id": {
++          "name": "goal_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "user_id": {
++          "name": "user_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": true
++        }
++      },
++      "indexes": {},
++      "foreignKeys": {
++        "goal_members_goal_id_goals_id_fk": {
++          "name": "goal_members_goal_id_goals_id_fk",
++          "tableFrom": "goal_members",
++          "tableTo": "goals",
++          "columnsFrom": [
++            "goal_id"
++          ],
++          "columnsTo": [
++            "id"
++          ],
++          "onDelete": "cascade",
++          "onUpdate": "no action"
++        },
++        "goal_members_user_id_users_id_fk": {
++          "name": "goal_members_user_id_users_id_fk",
++          "tableFrom": "goal_members",
++          "tableTo": "users",
++          "columnsFrom": [
++            "user_id"
++          ],
++          "columnsTo": [
++            "id"
++          ],
++          "onDelete": "cascade",
++          "onUpdate": "no action"
++        }
++      },
++      "compositePrimaryKeys": {
++        "goal_members_goal_id_user_id_pk": {
++          "name": "goal_members_goal_id_user_id_pk",
++          "columns": [
++            "goal_id",
++            "user_id"
++          ]
++        }
++      },
++      "uniqueConstraints": {}
++    },
++    "public.goals": {
++      "name": "goals",
++      "schema": "",
++      "columns": {
++        "id": {
++          "name": "id",
++          "type": "uuid",
++          "primaryKey": true,
++          "notNull": true
++        },
++        "owner_id": {
++          "name": "owner_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "type": {
++          "name": "type",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "title": {
++          "name": "title",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "icon": {
++          "name": "icon",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "note": {
++          "name": "note",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "''"
++        },
++        "visibility": {
++          "name": "visibility",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "'friends'"
++        },
++        "group_id": {
++          "name": "group_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": false
++        },
++        "archived": {
++          "name": "archived",
++          "type": "boolean",
++          "primaryKey": false,
++          "notNull": true,
++          "default": false
++        },
++        "completed_at": {
++          "name": "completed_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": false
++        },
++        "failed_at": {
++          "name": "failed_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": false
++        },
++        "data": {
++          "name": "data",
++          "type": "jsonb",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "buddy_id": {
++          "name": "buddy_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": false
++        },
++        "buddy_verify": {
++          "name": "buddy_verify",
++          "type": "boolean",
++          "primaryKey": false,
++          "notNull": true,
++          "default": false
++        },
++        "buddy_miss": {
++          "name": "buddy_miss",
++          "type": "boolean",
++          "primaryKey": false,
++          "notNull": true,
++          "default": false
++        },
++        "created_at": {
++          "name": "created_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "updated_at": {
++          "name": "updated_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "deleted_at": {
++          "name": "deleted_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": false
++        },
++        "rev": {
++          "name": "rev",
++          "type": "bigint",
++          "primaryKey": false,
++          "notNull": true
++        }
++      },
++      "indexes": {
++        "goals_owner_rev_idx": {
++          "name": "goals_owner_rev_idx",
++          "columns": [
++            {
++              "expression": "owner_id",
++              "isExpression": false,
++              "asc": true,
++              "nulls": "last"
++            },
++            {
++              "expression": "rev",
++              "isExpression": false,
++              "asc": true,
++              "nulls": "last"
++            }
++          ],
++          "isUnique": false,
++          "concurrently": false,
++          "method": "btree",
++          "with": {}
++        }
++      },
++      "foreignKeys": {
++        "goals_owner_id_users_id_fk": {
++          "name": "goals_owner_id_users_id_fk",
++          "tableFrom": "goals",
++          "tableTo": "users",
++          "columnsFrom": [
++            "owner_id"
++          ],
++          "columnsTo": [
++            "id"
++          ],
++          "onDelete": "cascade",
++          "onUpdate": "no action"
++        },
++        "goals_buddy_id_users_id_fk": {
++          "name": "goals_buddy_id_users_id_fk",
++          "tableFrom": "goals",
++          "tableTo": "users",
++          "columnsFrom": [
++            "buddy_id"
++          ],
++          "columnsTo": [
++            "id"
++          ],
++          "onDelete": "set null",
++          "onUpdate": "no action"
++        }
++      },
++      "compositePrimaryKeys": {},
++      "uniqueConstraints": {}
++    },
++    "public.home_properties": {
++      "name": "home_properties",
++      "schema": "",
++      "columns": {
++        "owner_id": {
++          "name": "owner_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "id": {
++          "name": "id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "name": {
++          "name": "name",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "zone": {
++          "name": "zone",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "contract_end": {
++          "name": "contract_end",
++          "type": "date",
++          "primaryKey": false,
++          "notNull": false
++        },
++        "inspections": {
++          "name": "inspections",
++          "type": "jsonb",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "'[]'::jsonb"
++        },
++        "version": {
++          "name": "version",
++          "type": "integer",
++          "primaryKey": false,
++          "notNull": true,
++          "default": 1
++        },
++        "created_at": {
++          "name": "created_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "now()"
++        },
++        "updated_at": {
++          "name": "updated_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "now()"
++        }
++      },
++      "indexes": {},
++      "foreignKeys": {
++        "home_properties_owner_id_users_id_fk": {
++          "name": "home_properties_owner_id_users_id_fk",
++          "tableFrom": "home_properties",
++          "tableTo": "users",
++          "columnsFrom": [
++            "owner_id"
++          ],
++          "columnsTo": [
++            "id"
++          ],
++          "onDelete": "cascade",
++          "onUpdate": "no action"
++        }
++      },
++      "compositePrimaryKeys": {
++        "home_properties_owner_id_id_pk": {
++          "name": "home_properties_owner_id_id_pk",
++          "columns": [
++            "owner_id",
++            "id"
++          ]
++        }
++      },
++      "uniqueConstraints": {}
++    },
++    "public.maintenance": {
++      "name": "maintenance",
++      "schema": "",
++      "columns": {
++        "id": {
++          "name": "id",
++          "type": "uuid",
++          "primaryKey": true,
++          "notNull": true,
++          "default": "gen_random_uuid()"
++        },
++        "mode": {
++          "name": "mode",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "starts_at": {
++          "name": "starts_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "ends_at": {
++          "name": "ends_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": false
++        },
++        "message": {
++          "name": "message",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "''"
++        },
++        "created_by": {
++          "name": "created_by",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": false
++        },
++        "ended_at": {
++          "name": "ended_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": false
++        },
++        "created_at": {
++          "name": "created_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "now()"
++        }
++      },
++      "indexes": {},
++      "foreignKeys": {
++        "maintenance_created_by_users_id_fk": {
++          "name": "maintenance_created_by_users_id_fk",
++          "tableFrom": "maintenance",
++          "tableTo": "users",
++          "columnsFrom": [
++            "created_by"
++          ],
++          "columnsTo": [
++            "id"
++          ],
++          "onDelete": "set null",
++          "onUpdate": "no action"
++        }
++      },
++      "compositePrimaryKeys": {},
++      "uniqueConstraints": {}
++    },
++    "public.messages": {
++      "name": "messages",
++      "schema": "",
++      "columns": {
++        "id": {
++          "name": "id",
++          "type": "uuid",
++          "primaryKey": true,
++          "notNull": true,
++          "default": "gen_random_uuid()"
++        },
++        "sender_id": {
++          "name": "sender_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "recipient_id": {
++          "name": "recipient_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": false
++        },
++        "group_id": {
++          "name": "group_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": false
++        },
++        "attachments": {
++          "name": "attachments",
++          "type": "uuid[]",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "'{}'"
++        },
++        "text": {
++          "name": "text",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": false
++        },
++        "e2e": {
++          "name": "e2e",
++          "type": "jsonb",
++          "primaryKey": false,
++          "notNull": false
++        },
++        "official": {
++          "name": "official",
++          "type": "boolean",
++          "primaryKey": false,
++          "notNull": true,
++          "default": false
++        },
++        "tag": {
++          "name": "tag",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": false
++        },
++        "auto": {
++          "name": "auto",
++          "type": "boolean",
++          "primaryKey": false,
++          "notNull": true,
++          "default": false
++        },
++        "created_at": {
++          "name": "created_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "now()"
++        },
++        "read_at": {
++          "name": "read_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": false
++        }
++      },
++      "indexes": {
++        "messages_conv_idx": {
++          "name": "messages_conv_idx",
++          "columns": [
++            {
++              "expression": "recipient_id",
++              "isExpression": false,
++              "asc": true,
++              "nulls": "last"
++            },
++            {
++              "expression": "sender_id",
++              "isExpression": false,
++              "asc": true,
++              "nulls": "last"
++            },
++            {
++              "expression": "created_at",
++              "isExpression": false,
++              "asc": true,
++              "nulls": "last"
++            }
++          ],
++          "isUnique": false,
++          "concurrently": false,
++          "method": "btree",
++          "with": {}
++        },
++        "messages_group_idx": {
++          "name": "messages_group_idx",
++          "columns": [
++            {
++              "expression": "group_id",
++              "isExpression": false,
++              "asc": true,
++              "nulls": "last"
++            },
++            {
++              "expression": "created_at",
++              "isExpression": false,
++              "asc": true,
++              "nulls": "last"
++            }
++          ],
++          "isUnique": false,
++          "concurrently": false,
++          "method": "btree",
++          "with": {}
++        }
++      },
++      "foreignKeys": {
++        "messages_sender_id_users_id_fk": {
++          "name": "messages_sender_id_users_id_fk",
++          "tableFrom": "messages",
++          "tableTo": "users",
++          "columnsFrom": [
++            "sender_id"
++          ],
++          "columnsTo": [
++            "id"
++          ],
++          "onDelete": "cascade",
++          "onUpdate": "no action"
++        },
++        "messages_recipient_id_users_id_fk": {
++          "name": "messages_recipient_id_users_id_fk",
++          "tableFrom": "messages",
++          "tableTo": "users",
++          "columnsFrom": [
++            "recipient_id"
++          ],
++          "columnsTo": [
++            "id"
++          ],
++          "onDelete": "cascade",
++          "onUpdate": "no action"
++        },
++        "messages_group_id_chat_groups_id_fk": {
++          "name": "messages_group_id_chat_groups_id_fk",
++          "tableFrom": "messages",
++          "tableTo": "chat_groups",
++          "columnsFrom": [
++            "group_id"
++          ],
++          "columnsTo": [
++            "id"
++          ],
++          "onDelete": "cascade",
++          "onUpdate": "no action"
++        }
++      },
++      "compositePrimaryKeys": {},
++      "uniqueConstraints": {}
++    },
++    "public.mod_actions": {
++      "name": "mod_actions",
++      "schema": "",
++      "columns": {
++        "id": {
++          "name": "id",
++          "type": "uuid",
++          "primaryKey": true,
++          "notNull": true,
++          "default": "gen_random_uuid()"
++        },
++        "admin_id": {
++          "name": "admin_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": false
++        },
++        "action": {
++          "name": "action",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "target_user_id": {
++          "name": "target_user_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": false
++        },
++        "detail": {
++          "name": "detail",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "''"
++        },
++        "created_at": {
++          "name": "created_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "now()"
++        }
++      },
++      "indexes": {},
++      "foreignKeys": {
++        "mod_actions_admin_id_users_id_fk": {
++          "name": "mod_actions_admin_id_users_id_fk",
++          "tableFrom": "mod_actions",
++          "tableTo": "users",
++          "columnsFrom": [
++            "admin_id"
++          ],
++          "columnsTo": [
++            "id"
++          ],
++          "onDelete": "set null",
++          "onUpdate": "no action"
++        },
++        "mod_actions_target_user_id_users_id_fk": {
++          "name": "mod_actions_target_user_id_users_id_fk",
++          "tableFrom": "mod_actions",
++          "tableTo": "users",
++          "columnsFrom": [
++            "target_user_id"
++          ],
++          "columnsTo": [
++            "id"
++          ],
++          "onDelete": "set null",
++          "onUpdate": "no action"
++        }
++      },
++      "compositePrimaryKeys": {},
++      "uniqueConstraints": {}
++    },
++    "public.notifications": {
++      "name": "notifications",
++      "schema": "",
++      "columns": {
++        "id": {
++          "name": "id",
++          "type": "uuid",
++          "primaryKey": true,
++          "notNull": true,
++          "default": "gen_random_uuid()"
++        },
++        "user_id": {
++          "name": "user_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "type": {
++          "name": "type",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "text": {
++          "name": "text",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "data": {
++          "name": "data",
++          "type": "jsonb",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "'{}'::jsonb"
++        },
++        "created_at": {
++          "name": "created_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "now()"
++        },
++        "read_at": {
++          "name": "read_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": false
++        }
++      },
++      "indexes": {
++        "notifications_user_idx": {
++          "name": "notifications_user_idx",
++          "columns": [
++            {
++              "expression": "user_id",
++              "isExpression": false,
++              "asc": true,
++              "nulls": "last"
++            },
++            {
++              "expression": "created_at",
++              "isExpression": false,
++              "asc": true,
++              "nulls": "last"
++            }
++          ],
++          "isUnique": false,
++          "concurrently": false,
++          "method": "btree",
++          "with": {}
++        }
++      },
++      "foreignKeys": {
++        "notifications_user_id_users_id_fk": {
++          "name": "notifications_user_id_users_id_fk",
++          "tableFrom": "notifications",
++          "tableTo": "users",
++          "columnsFrom": [
++            "user_id"
++          ],
++          "columnsTo": [
++            "id"
++          ],
++          "onDelete": "cascade",
++          "onUpdate": "no action"
++        }
++      },
++      "compositePrimaryKeys": {},
++      "uniqueConstraints": {}
++    },
++    "public.poll_votes": {
++      "name": "poll_votes",
++      "schema": "",
++      "columns": {
++        "post_id": {
++          "name": "post_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "user_id": {
++          "name": "user_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "option_id": {
++          "name": "option_id",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "created_at": {
++          "name": "created_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "now()"
++        }
++      },
++      "indexes": {},
++      "foreignKeys": {
++        "poll_votes_post_id_posts_id_fk": {
++          "name": "poll_votes_post_id_posts_id_fk",
++          "tableFrom": "poll_votes",
++          "tableTo": "posts",
++          "columnsFrom": [
++            "post_id"
++          ],
++          "columnsTo": [
++            "id"
++          ],
++          "onDelete": "cascade",
++          "onUpdate": "no action"
++        },
++        "poll_votes_user_id_users_id_fk": {
++          "name": "poll_votes_user_id_users_id_fk",
++          "tableFrom": "poll_votes",
++          "tableTo": "users",
++          "columnsFrom": [
++            "user_id"
++          ],
++          "columnsTo": [
++            "id"
++          ],
++          "onDelete": "cascade",
++          "onUpdate": "no action"
++        }
++      },
++      "compositePrimaryKeys": {
++        "poll_votes_post_id_user_id_option_id_pk": {
++          "name": "poll_votes_post_id_user_id_option_id_pk",
++          "columns": [
++            "post_id",
++            "user_id",
++            "option_id"
++          ]
++        }
++      },
++      "uniqueConstraints": {}
++    },
++    "public.post_likes": {
++      "name": "post_likes",
++      "schema": "",
++      "columns": {
++        "post_id": {
++          "name": "post_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "user_id": {
++          "name": "user_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "reaction": {
++          "name": "reaction",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "'fire'"
++        },
++        "created_at": {
++          "name": "created_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "now()"
++        }
++      },
++      "indexes": {},
++      "foreignKeys": {
++        "post_likes_post_id_posts_id_fk": {
++          "name": "post_likes_post_id_posts_id_fk",
++          "tableFrom": "post_likes",
++          "tableTo": "posts",
++          "columnsFrom": [
++            "post_id"
++          ],
++          "columnsTo": [
++            "id"
++          ],
++          "onDelete": "cascade",
++          "onUpdate": "no action"
++        },
++        "post_likes_user_id_users_id_fk": {
++          "name": "post_likes_user_id_users_id_fk",
++          "tableFrom": "post_likes",
++          "tableTo": "users",
++          "columnsFrom": [
++            "user_id"
++          ],
++          "columnsTo": [
++            "id"
++          ],
++          "onDelete": "cascade",
++          "onUpdate": "no action"
++        }
++      },
++      "compositePrimaryKeys": {
++        "post_likes_post_id_user_id_pk": {
++          "name": "post_likes_post_id_user_id_pk",
++          "columns": [
++            "post_id",
++            "user_id"
++          ]
++        }
++      },
++      "uniqueConstraints": {}
++    },
++    "public.posts": {
++      "name": "posts",
++      "schema": "",
++      "columns": {
++        "id": {
++          "name": "id",
++          "type": "uuid",
++          "primaryKey": true,
++          "notNull": true,
++          "default": "gen_random_uuid()"
++        },
++        "author_id": {
++          "name": "author_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "text": {
++          "name": "text",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "visibility": {
++          "name": "visibility",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "goal_id": {
++          "name": "goal_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": false
++        },
++        "photo_url": {
++          "name": "photo_url",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": false
++        },
++        "poll": {
++          "name": "poll",
++          "type": "jsonb",
++          "primaryKey": false,
++          "notNull": false
++        },
++        "kind": {
++          "name": "kind",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "'manual'"
++        },
++        "status": {
++          "name": "status",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "'visible'"
++        },
++        "comments_locked": {
++          "name": "comments_locked",
++          "type": "boolean",
++          "primaryKey": false,
++          "notNull": true,
++          "default": false
++        },
++        "created_at": {
++          "name": "created_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "now()"
++        },
++        "deleted_at": {
++          "name": "deleted_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": false
++        }
++      },
++      "indexes": {
++        "posts_author_idx": {
++          "name": "posts_author_idx",
++          "columns": [
++            {
++              "expression": "author_id",
++              "isExpression": false,
++              "asc": true,
++              "nulls": "last"
++            },
++            {
++              "expression": "created_at",
++              "isExpression": false,
++              "asc": true,
++              "nulls": "last"
++            }
++          ],
++          "isUnique": false,
++          "concurrently": false,
++          "method": "btree",
++          "with": {}
++        }
++      },
++      "foreignKeys": {
++        "posts_author_id_users_id_fk": {
++          "name": "posts_author_id_users_id_fk",
++          "tableFrom": "posts",
++          "tableTo": "users",
++          "columnsFrom": [
++            "author_id"
++          ],
++          "columnsTo": [
++            "id"
++          ],
++          "onDelete": "cascade",
++          "onUpdate": "no action"
++        },
++        "posts_goal_id_goals_id_fk": {
++          "name": "posts_goal_id_goals_id_fk",
++          "tableFrom": "posts",
++          "tableTo": "goals",
++          "columnsFrom": [
++            "goal_id"
++          ],
++          "columnsTo": [
++            "id"
++          ],
++          "onDelete": "set null",
++          "onUpdate": "no action"
++        }
++      },
++      "compositePrimaryKeys": {},
++      "uniqueConstraints": {}
++    },
++    "public.push_subscriptions": {
++      "name": "push_subscriptions",
++      "schema": "",
++      "columns": {
++        "id": {
++          "name": "id",
++          "type": "uuid",
++          "primaryKey": true,
++          "notNull": true,
++          "default": "gen_random_uuid()"
++        },
++        "user_id": {
++          "name": "user_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "endpoint": {
++          "name": "endpoint",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "p256dh": {
++          "name": "p256dh",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "auth": {
++          "name": "auth",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "tz": {
++          "name": "tz",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "'Europe/Paris'"
++        },
++        "created_at": {
++          "name": "created_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "now()"
++        },
++        "last_ok_at": {
++          "name": "last_ok_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": false
++        }
++      },
++      "indexes": {
++        "push_subscriptions_endpoint_idx": {
++          "name": "push_subscriptions_endpoint_idx",
++          "columns": [
++            {
++              "expression": "endpoint",
++              "isExpression": false,
++              "asc": true,
++              "nulls": "last"
++            }
++          ],
++          "isUnique": true,
++          "concurrently": false,
++          "method": "btree",
++          "with": {}
++        },
++        "push_subscriptions_user_idx": {
++          "name": "push_subscriptions_user_idx",
++          "columns": [
++            {
++              "expression": "user_id",
++              "isExpression": false,
++              "asc": true,
++              "nulls": "last"
++            }
++          ],
++          "isUnique": false,
++          "concurrently": false,
++          "method": "btree",
++          "with": {}
++        }
++      },
++      "foreignKeys": {
++        "push_subscriptions_user_id_users_id_fk": {
++          "name": "push_subscriptions_user_id_users_id_fk",
++          "tableFrom": "push_subscriptions",
++          "tableTo": "users",
++          "columnsFrom": [
++            "user_id"
++          ],
++          "columnsTo": [
++            "id"
++          ],
++          "onDelete": "cascade",
++          "onUpdate": "no action"
++        }
++      },
++      "compositePrimaryKeys": {},
++      "uniqueConstraints": {}
++    },
++    "public.refresh_tokens": {
++      "name": "refresh_tokens",
++      "schema": "",
++      "columns": {
++        "id": {
++          "name": "id",
++          "type": "uuid",
++          "primaryKey": true,
++          "notNull": true,
++          "default": "gen_random_uuid()"
++        },
++        "user_id": {
++          "name": "user_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "token_hash": {
++          "name": "token_hash",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "device": {
++          "name": "device",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "''"
++        },
++        "expires_at": {
++          "name": "expires_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "revoked_at": {
++          "name": "revoked_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": false
++        },
++        "replaced_by": {
++          "name": "replaced_by",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": false
++        },
++        "created_at": {
++          "name": "created_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "now()"
++        }
++      },
++      "indexes": {
++        "refresh_tokens_hash_idx": {
++          "name": "refresh_tokens_hash_idx",
++          "columns": [
++            {
++              "expression": "token_hash",
++              "isExpression": false,
++              "asc": true,
++              "nulls": "last"
++            }
++          ],
++          "isUnique": true,
++          "concurrently": false,
++          "method": "btree",
++          "with": {}
++        }
++      },
++      "foreignKeys": {
++        "refresh_tokens_user_id_users_id_fk": {
++          "name": "refresh_tokens_user_id_users_id_fk",
++          "tableFrom": "refresh_tokens",
++          "tableTo": "users",
++          "columnsFrom": [
++            "user_id"
++          ],
++          "columnsTo": [
++            "id"
++          ],
++          "onDelete": "cascade",
++          "onUpdate": "no action"
++        }
++      },
++      "compositePrimaryKeys": {},
++      "uniqueConstraints": {}
++    },
++    "public.reminder_pushes": {
++      "name": "reminder_pushes",
++      "schema": "",
++      "columns": {
++        "user_id": {
++          "name": "user_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "day": {
++          "name": "day",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "kind": {
++          "name": "kind",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "created_at": {
++          "name": "created_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "now()"
++        }
++      },
++      "indexes": {},
++      "foreignKeys": {
++        "reminder_pushes_user_id_users_id_fk": {
++          "name": "reminder_pushes_user_id_users_id_fk",
++          "tableFrom": "reminder_pushes",
++          "tableTo": "users",
++          "columnsFrom": [
++            "user_id"
++          ],
++          "columnsTo": [
++            "id"
++          ],
++          "onDelete": "cascade",
++          "onUpdate": "no action"
++        }
++      },
++      "compositePrimaryKeys": {
++        "reminder_pushes_user_id_day_kind_pk": {
++          "name": "reminder_pushes_user_id_day_kind_pk",
++          "columns": [
++            "user_id",
++            "day",
++            "kind"
++          ]
++        }
++      },
++      "uniqueConstraints": {}
++    },
++    "public.reports": {
++      "name": "reports",
++      "schema": "",
++      "columns": {
++        "id": {
++          "name": "id",
++          "type": "uuid",
++          "primaryKey": true,
++          "notNull": true,
++          "default": "gen_random_uuid()"
++        },
++        "post_id": {
++          "name": "post_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "reporter_id": {
++          "name": "reporter_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "reason": {
++          "name": "reason",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "created_at": {
++          "name": "created_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "now()"
++        },
++        "closed_at": {
++          "name": "closed_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": false
++        }
++      },
++      "indexes": {
++        "reports_unique_idx": {
++          "name": "reports_unique_idx",
++          "columns": [
++            {
++              "expression": "post_id",
++              "isExpression": false,
++              "asc": true,
++              "nulls": "last"
++            },
++            {
++              "expression": "reporter_id",
++              "isExpression": false,
++              "asc": true,
++              "nulls": "last"
++            }
++          ],
++          "isUnique": true,
++          "concurrently": false,
++          "method": "btree",
++          "with": {}
++        }
++      },
++      "foreignKeys": {
++        "reports_post_id_posts_id_fk": {
++          "name": "reports_post_id_posts_id_fk",
++          "tableFrom": "reports",
++          "tableTo": "posts",
++          "columnsFrom": [
++            "post_id"
++          ],
++          "columnsTo": [
++            "id"
++          ],
++          "onDelete": "cascade",
++          "onUpdate": "no action"
++        },
++        "reports_reporter_id_users_id_fk": {
++          "name": "reports_reporter_id_users_id_fk",
++          "tableFrom": "reports",
++          "tableTo": "users",
++          "columnsFrom": [
++            "reporter_id"
++          ],
++          "columnsTo": [
++            "id"
++          ],
++          "onDelete": "cascade",
++          "onUpdate": "no action"
++        }
++      },
++      "compositePrimaryKeys": {},
++      "uniqueConstraints": {}
++    },
++    "public.stories": {
++      "name": "stories",
++      "schema": "",
++      "columns": {
++        "id": {
++          "name": "id",
++          "type": "uuid",
++          "primaryKey": true,
++          "notNull": true,
++          "default": "gen_random_uuid()"
++        },
++        "author_id": {
++          "name": "author_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "kind": {
++          "name": "kind",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "media_url": {
++          "name": "media_url",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": false
++        },
++        "data": {
++          "name": "data",
++          "type": "jsonb",
++          "primaryKey": false,
++          "notNull": false
++        },
++        "text": {
++          "name": "text",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "''"
++        },
++        "created_at": {
++          "name": "created_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "now()"
++        },
++        "expires_at": {
++          "name": "expires_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": true
++        }
++      },
++      "indexes": {},
++      "foreignKeys": {
++        "stories_author_id_users_id_fk": {
++          "name": "stories_author_id_users_id_fk",
++          "tableFrom": "stories",
++          "tableTo": "users",
++          "columnsFrom": [
++            "author_id"
++          ],
++          "columnsTo": [
++            "id"
++          ],
++          "onDelete": "cascade",
++          "onUpdate": "no action"
++        }
++      },
++      "compositePrimaryKeys": {},
++      "uniqueConstraints": {}
++    },
++    "public.story_likes": {
++      "name": "story_likes",
++      "schema": "",
++      "columns": {
++        "story_id": {
++          "name": "story_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "user_id": {
++          "name": "user_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "created_at": {
++          "name": "created_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "now()"
++        }
++      },
++      "indexes": {},
++      "foreignKeys": {
++        "story_likes_story_id_stories_id_fk": {
++          "name": "story_likes_story_id_stories_id_fk",
++          "tableFrom": "story_likes",
++          "tableTo": "stories",
++          "columnsFrom": [
++            "story_id"
++          ],
++          "columnsTo": [
++            "id"
++          ],
++          "onDelete": "cascade",
++          "onUpdate": "no action"
++        },
++        "story_likes_user_id_users_id_fk": {
++          "name": "story_likes_user_id_users_id_fk",
++          "tableFrom": "story_likes",
++          "tableTo": "users",
++          "columnsFrom": [
++            "user_id"
++          ],
++          "columnsTo": [
++            "id"
++          ],
++          "onDelete": "cascade",
++          "onUpdate": "no action"
++        }
++      },
++      "compositePrimaryKeys": {
++        "story_likes_story_id_user_id_pk": {
++          "name": "story_likes_story_id_user_id_pk",
++          "columns": [
++            "story_id",
++            "user_id"
++          ]
++        }
++      },
++      "uniqueConstraints": {}
++    },
++    "public.story_views": {
++      "name": "story_views",
++      "schema": "",
++      "columns": {
++        "story_id": {
++          "name": "story_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "viewer_id": {
++          "name": "viewer_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "seen_at": {
++          "name": "seen_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "now()"
++        }
++      },
++      "indexes": {},
++      "foreignKeys": {
++        "story_views_story_id_stories_id_fk": {
++          "name": "story_views_story_id_stories_id_fk",
++          "tableFrom": "story_views",
++          "tableTo": "stories",
++          "columnsFrom": [
++            "story_id"
++          ],
++          "columnsTo": [
++            "id"
++          ],
++          "onDelete": "cascade",
++          "onUpdate": "no action"
++        },
++        "story_views_viewer_id_users_id_fk": {
++          "name": "story_views_viewer_id_users_id_fk",
++          "tableFrom": "story_views",
++          "tableTo": "users",
++          "columnsFrom": [
++            "viewer_id"
++          ],
++          "columnsTo": [
++            "id"
++          ],
++          "onDelete": "cascade",
++          "onUpdate": "no action"
++        }
++      },
++      "compositePrimaryKeys": {
++        "story_views_story_id_viewer_id_pk": {
++          "name": "story_views_story_id_viewer_id_pk",
++          "columns": [
++            "story_id",
++            "viewer_id"
++          ]
++        }
++      },
++      "uniqueConstraints": {}
++    },
++    "public.sync_ops": {
++      "name": "sync_ops",
++      "schema": "",
++      "columns": {
++        "op_id": {
++          "name": "op_id",
++          "type": "uuid",
++          "primaryKey": true,
++          "notNull": true
++        },
++        "user_id": {
++          "name": "user_id",
++          "type": "uuid",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "applied_at": {
++          "name": "applied_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "now()"
++        }
++      },
++      "indexes": {},
++      "foreignKeys": {
++        "sync_ops_user_id_users_id_fk": {
++          "name": "sync_ops_user_id_users_id_fk",
++          "tableFrom": "sync_ops",
++          "tableTo": "users",
++          "columnsFrom": [
++            "user_id"
++          ],
++          "columnsTo": [
++            "id"
++          ],
++          "onDelete": "cascade",
++          "onUpdate": "no action"
++        }
++      },
++      "compositePrimaryKeys": {},
++      "uniqueConstraints": {}
++    },
++    "public.users": {
++      "name": "users",
++      "schema": "",
++      "columns": {
++        "id": {
++          "name": "id",
++          "type": "uuid",
++          "primaryKey": true,
++          "notNull": true,
++          "default": "gen_random_uuid()"
++        },
++        "username": {
++          "name": "username",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "display_name": {
++          "name": "display_name",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true
++        },
++        "bio": {
++          "name": "bio",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "''"
++        },
++        "password_hash": {
++          "name": "password_hash",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": false
++        },
++        "role": {
++          "name": "role",
++          "type": "role",
++          "typeSchema": "public",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "'user'"
++        },
++        "avatar": {
++          "name": "avatar",
++          "type": "jsonb",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "'{}'::jsonb"
++        },
++        "settings": {
++          "name": "settings",
++          "type": "jsonb",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "'{}'::jsonb"
++        },
++        "settings_rev": {
++          "name": "settings_rev",
++          "type": "bigint",
++          "primaryKey": false,
++          "notNull": true,
++          "default": 0
++        },
++        "freezes": {
++          "name": "freezes",
++          "type": "integer",
++          "primaryKey": false,
++          "notNull": true,
++          "default": 0
++        },
++        "welcome_bonus_at": {
++          "name": "welcome_bonus_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": false
++        },
++        "warned_at": {
++          "name": "warned_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": false
++        },
++        "warn_reason": {
++          "name": "warn_reason",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": false
++        },
++        "comments_restricted": {
++          "name": "comments_restricted",
++          "type": "boolean",
++          "primaryKey": false,
++          "notNull": true,
++          "default": false
++        },
++        "ban_until": {
++          "name": "ban_until",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": false
++        },
++        "ban_permanent": {
++          "name": "ban_permanent",
++          "type": "boolean",
++          "primaryKey": false,
++          "notNull": true,
++          "default": false
++        },
++        "ban_reason": {
++          "name": "ban_reason",
++          "type": "text",
++          "primaryKey": false,
++          "notNull": false
++        },
++        "created_at": {
++          "name": "created_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": true,
++          "default": "now()"
++        },
++        "deleted_at": {
++          "name": "deleted_at",
++          "type": "timestamp with time zone",
++          "primaryKey": false,
++          "notNull": false
++        }
++      },
++      "indexes": {
++        "users_username_idx": {
++          "name": "users_username_idx",
++          "columns": [
++            {
++              "expression": "username",
++              "isExpression": false,
++              "asc": true,
++              "nulls": "last"
++            }
++          ],
++          "isUnique": true,
++          "concurrently": false,
++          "method": "btree",
++          "with": {}
++        }
++      },
++      "foreignKeys": {},
++      "compositePrimaryKeys": {},
++      "uniqueConstraints": {}
++    }
++  },
++  "enums": {
++    "public.role": {
++      "name": "role",
++      "schema": "public",
++      "values": [
++        "user",
++        "admin",
++        "official"
++      ]
++    }
++  },
++  "schemas": {},
++  "sequences": {
++    "public.sync_rev_seq": {
++      "name": "sync_rev_seq",
++      "schema": "public",
++      "increment": "1",
++      "startWith": "1",
++      "minValue": "1",
++      "maxValue": "9223372036854775807",
++      "cache": "1",
++      "cycle": false
++    }
++  },
++  "_meta": {
++    "columns": {},
++    "schemas": {},
++    "tables": {}
++  }
++}
+\ No newline at end of file
+diff --git a/apps/server/drizzle/meta/_journal.json b/apps/server/drizzle/meta/_journal.json
+index c95c4c3..e0c7663 100644
+--- a/apps/server/drizzle/meta/_journal.json
++++ b/apps/server/drizzle/meta/_journal.json
+@@ -85,6 +85,13 @@
+       "when": 1794002010002,
+       "tag": "0011_creator_market",
+       "breakpoints": true
++    },
++    {
++      "idx": 12,
++      "version": "7",
++      "when": 1796428800000,
++      "tag": "0012_home_properties",
++      "breakpoints": true
+     }
+   ]
+ }
+\ No newline at end of file
+diff --git a/apps/server/src/app.ts b/apps/server/src/app.ts
+index 4c272cc..32c643c 100644
+--- a/apps/server/src/app.ts
++++ b/apps/server/src/app.ts
+@@ -9,6 +9,7 @@ import fastifyStatic from '@fastify/static';
+ import { ZodError } from 'zod';
+ import { corsOrigins, env } from './env.js';
+ import { HttpError } from './lib/errors.js';
++import homeRoutes from './routes/home.js';
+ import authRoutes from './routes/auth.js';
+ import meRoutes from './routes/me.js';
+ import syncRoutes from './routes/sync.js';
+@@ -57,6 +58,7 @@ export async function buildApp() {
+     return reply.status(500).send({ error: 'server', message: 'Erreur interne, réessaie plus tard.' });
+   });
+ 
++  if (env.HOME_ENABLED) await app.register(homeRoutes);
+   for (const routes of [authRoutes, meRoutes, syncRoutes, friendRoutes, feedRoutes, storyRoutes, messageRoutes, groupRoutes, pushRoutes, weatherRoutes, challengeRoutes, leagueRoutes, contentRoutes, creatorRoutes, e2eRoutes, miscRoutes, adminRoutes]) {
+     await app.register(routes);
+   }
+diff --git a/apps/server/src/db/schema.ts b/apps/server/src/db/schema.ts
+index a557a45..80c83cd 100644
+--- a/apps/server/src/db/schema.ts
++++ b/apps/server/src/db/schema.ts
+@@ -463,3 +463,15 @@ export const contentPurchases = pgTable('content_purchases', {
+   sellerIdx: index('content_purchases_seller_idx').on(t.sellerId, t.createdAt),
+   buyerIdx: index('content_purchases_buyer_idx').on(t.buyerId)
+ }));
++
++export const homeProperties = pgTable('home_properties', {
++  ownerId: uuid('owner_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
++  id: uuid('id').notNull(),
++  name: text('name').notNull(),
++  zone: text('zone').notNull(),
++  contractEnd: date('contract_end'),
++  inspections: jsonb('inspections').notNull().default([]),
++  version: integer('version').notNull().default(1),
++  createdAt: ts('created_at').notNull().defaultNow(),
++  updatedAt: ts('updated_at').notNull().defaultNow(),
++}, t => ({ pk: primaryKey({ columns: [t.ownerId, t.id] }) }));
+diff --git a/apps/server/src/env.ts b/apps/server/src/env.ts
+index bfa2bb8..042076d 100644
+--- a/apps/server/src/env.ts
++++ b/apps/server/src/env.ts
+@@ -2,6 +2,7 @@ import { z } from 'zod';
+ 
+ const Env = z.object({
+   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
++  HOME_ENABLED: z.enum(['true', 'false']).default('false').transform(v => v === 'true'),
+   PORT: z.coerce.number().int().default(8080),
+   DATABASE_URL: z.string().url(),
+   JWT_SECRET: z.string().min(32, 'JWT_SECRET doit contenir au moins 32 caractères'),
+diff --git a/apps/server/src/routes/home.ts b/apps/server/src/routes/home.ts
+new file mode 100644
+index 0000000..31ab9ab
+--- /dev/null
++++ b/apps/server/src/routes/home.ts
+@@ -0,0 +1,49 @@
++import type { FastifyInstance } from 'fastify';
++import { z } from 'zod';
++import { HomeProperty } from '@pepsgoal/shared';
++import { sql } from '../db/client.js';
++import { me, requireUser } from '../lib/guards.js';
++import { conflict, notFound } from '../lib/errors.js';
++
++const key = z.object({ id: z.string().uuid() });
++const version = z.number().int().min(1);
++const fields = sql`id, name, zone, contract_end::text as "contractEnd", inspections, version`;
++export default async function homeRoutes(app: FastifyInstance) {
++  app.addHook('preHandler', requireUser);
++  app.addHook('onSend', async (_, reply) => { reply.header('Cache-Control', 'no-store'); });
++  const path = '/v1/home/properties';
++  app.get(path, async req => {
++    const { after } = z.object({ after: z.string().uuid().optional() }).parse(req.query);
++    const rows = await sql`select ${fields} from home_properties where owner_id = ${me(req).id}
++      ${after ? sql`and id > ${after}` : sql``} order by id limit 51`;
++    const items = rows.slice(0, 50);
++    return { items, next: rows.length > 50 ? items[49]!.id : null };
++  });
++  app.put(path + '/:id', async (req, reply) => {
++    const { id } = key.parse(req.params);
++    const body = HomeProperty.extend({ version: version.or(z.literal(0)) }).parse(req.body);
++    const owner = me(req).id;
++    const inspections = sql.json(body.inspections);
++    const rows = body.version === 0
++      ? await sql`insert into home_properties (owner_id,id,name,zone,contract_end,inspections)
++          values (${owner},${id},${body.name},${body.zone},${body.contractEnd},${inspections})
++          on conflict do nothing returning ${fields}`
++      : await sql`update home_properties set name=${body.name},zone=${body.zone},contract_end=${body.contractEnd},
++          inspections=${inspections},updated_at=now(),version=version+1 where owner_id=${owner} and id=${id}
++          and version=${body.version} returning ${fields}`;
++    if (!rows.length) throw conflict('Le logement a changé. Rechargez la liste avant de réessayer.');
++    return reply.code(body.version === 0 ? 201 : 200).send(rows[0]);
++  });
++  app.delete(path + '/:id', async (req, reply) => {
++    const { id } = key.parse(req.params);
++    const { version: expected } = z.object({ version: z.coerce.number().int().min(1) }).parse(req.query);
++    const rows = await sql`delete from home_properties where owner_id=${me(req).id} and id=${id}
++      and version=${expected} returning id`;
++    if (!rows.length) {
++      const current = await sql`select 1 from home_properties where owner_id=${me(req).id} and id=${id}`;
++      if (current.length) throw conflict('Le logement a changé. Rechargez la liste.');
++      throw notFound();
++    }
++    return reply.code(204).send();
++  });
++}
+diff --git a/apps/server/test/e2e-home.mjs b/apps/server/test/e2e-home.mjs
+new file mode 100644
+index 0000000..acd6d3d
+--- /dev/null
++++ b/apps/server/test/e2e-home.mjs
+@@ -0,0 +1,40 @@
++import assert from 'node:assert/strict';
++import { randomUUID } from 'node:crypto';
++
++// Serveur de développement dédié, avec HOME_ENABLED=true.
++const base = new URL(process.env.API_URL || 'http://127.0.0.1:8080');
++if (!['localhost', '127.0.0.1'].includes(base.hostname)) throw Error('Serveur de test local requis.');
++async function call(method, path, status, token, body) {
++  const response = await fetch(new URL(path,base), {method,headers:{
++    ...(token && {authorization:'Bearer '+token}), ...(body && {'content-type':'application/json'})
++  },body:body && JSON.stringify(body)});
++  assert.equal(response.status,status,method+' '+path);
++  return response.status === 204 ? null : response.json();
++}
++async function account() {
++  const username = 'h'+randomUUID().replaceAll('-','').slice(0,12);
++  const credentials = {username,password:'temporary-local-test'};
++  await call('POST','/v1/auth/register',201,null,{...credentials,displayName:'Test Home',acceptTerms:true});
++  return (await call('POST','/v1/auth/login',200,null,credentials)).accessToken;
++}
++const a = await account(), b = await account();
++const root = '/v1/home/properties', id = randomUUID(), url = root+'/'+id;
++const doc = {name:'Départ',zone:'Europe/Paris',contractEnd:'2027-01-31',version:0,
++  inspections:[{id:randomUUID(),at:'2027-01-30T09:00:00Z',note:'Clés'}]};
++await call('GET',root,401);
++const created = await call('PUT',url,201,a,doc);
++assert.equal(created.version,1);
++assert.deepEqual(created.inspections,doc.inspections);
++await call('PUT',root+'/'+randomUUID(),201,a,{...doc,name:'Arrivée',contractEnd:null,inspections:[]});
++assert.equal((await call('GET',root,200,a)).items.length,2);
++assert.equal((await call('GET',root,200,b)).items.length,0);
++await call('PUT',url,409,b,{...doc,version:1});
++await call('DELETE',url+'?version=1',404,b);
++await call('PUT',url,400,a,{...doc,contractEnd:'2027-02-29'});
++await call('PUT',url,400,a,{...doc,inspections:[...doc.inspections,...doc.inspections]});
++await call('PUT',url,200,a,{...doc,version:1,contractEnd:null,inspections:[]});
++await call('PUT',url,409,a,{...doc,version:1});
++await call('DELETE',url+'?version=1',409,a);
++await call('DELETE',url+'?version=2',204,a);
++assert.equal((await call('GET',root,200,a)).items.length,1);
++console.log('Multi-logements, échéances, conflits et isolation des comptes validés.');
+diff --git a/apps/web/build.mjs b/apps/web/build.mjs
+index 799ccac..69aa83c 100644
+--- a/apps/web/build.mjs
++++ b/apps/web/build.mjs
+@@ -90,6 +90,11 @@ rmSync(dist, { recursive: true, force: true });
+ mkdirSync(path.join(dist, 'fonts'), { recursive: true });
+ for (const f of fonts) copyFileSync(f.file, path.join(dist, 'fonts', f.name));
+ writeFileSync(path.join(dist, 'index.html'), page({ platform: 'web', fonts, fontUrl: f => `/fonts/${f.name}` }));
++const homeDist = path.join(dist, 'home');
++cpSync(path.join(here, 'src/home'), homeDist, { recursive: true });
++if (process.env.HOME_ENABLED === 'true') {
++  writeFileSync(path.join(homeDist, 'config.js'), 'export const apiOrigin = ' + JSON.stringify(API) + ';\n');
++}
+ copyFileSync(path.join(here, 'public/.htaccess'), path.join(dist, '.htaccess'));
+ copyFileSync(path.join(here, 'public/sw.js'), path.join(dist, 'sw.js'));   // notifications push
+ if (emojiKeys.length) cpSync(EMOJI_DIR, path.join(dist, 'emoji'), { recursive: true, filter: f => !f.endsWith('index.json') });
+diff --git a/apps/web/src/home/config.js b/apps/web/src/home/config.js
+new file mode 100644
+index 0000000..9d5a374
+--- /dev/null
++++ b/apps/web/src/home/config.js
+@@ -0,0 +1,2 @@
++// Définir l'origine HTTPS du backend PepsGoal lors de l'activation du module Home.
++export const apiOrigin = null;
+diff --git a/apps/web/src/home/home.css b/apps/web/src/home/home.css
+new file mode 100644
+index 0000000..71f8021
+--- /dev/null
++++ b/apps/web/src/home/home.css
+@@ -0,0 +1,4 @@
++:root{color-scheme:light dark;--bg:#f4f8f6;--surface:white;--ink:#153332;--accent:#006b65;--line:#c8dcd7;font:16px/1.5 Roboto,system-ui,sans-serif}
++@media(prefers-color-scheme:dark){:root{--bg:#112121;--surface:#192d2c;--ink:#e7f5f0;--accent:#83dece;--line:#38534e}}
++*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink)}header,main{max-width:980px;margin:auto;padding:20px;display:flex;gap:14px}header{align-items:center;border-bottom:1px solid var(--line)}header b{font-size:1.35rem}header button{margin-left:auto}main{align-items:flex-start;gap:32px}aside{width:280px}section{flex:1;min-width:0}article,dialog{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:20px;margin:12px 0}article p{white-space:pre-wrap;overflow-wrap:anywhere}dialog{margin:auto;width:min(420px,95vw)}dialog::backdrop{background:#102e2db3}button,input,textarea,select{font:inherit}button{cursor:pointer;background:var(--surface);color:var(--accent);border:1px solid var(--line);border-radius:12px;padding:8px 14px}nav button{display:block;width:100%;margin-bottom:8px;text-align:left;overflow-wrap:anywhere}button[aria-current],button[type=submit],#add{background:var(--accent);color:var(--surface)}label{display:grid;gap:4px;margin:12px 0}input,textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px}footer{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}h1,h2,h3{line-height:1.18}#error:not(:empty){max-width:940px;margin:1rem auto;padding:12px;color:#a52a21;background:#fff2df}article button{margin:4px}button:focus-visible,input:focus-visible{outline:3px solid var(--accent)}
++@media(max-width:650px){main{display:block}aside{width:auto}section{margin-top:24px}header,main{padding:16px}}
+diff --git a/apps/web/src/home/home.js b/apps/web/src/home/home.js
+new file mode 100644
+index 0000000..55bf86a
+--- /dev/null
++++ b/apps/web/src/home/home.js
+@@ -0,0 +1,144 @@
++import { apiOrigin } from './config.js';
++const $ = id => document.getElementById(id);
++const api = new URL(apiOrigin || location.origin);
++$('account').hidden = !apiOrigin;
++const localKey = 'pepshome.properties.v1';
++let session, selected, editing, homes = [];
++function node(tag, value) {
++  const element = document.createElement(tag);
++  if (value !== undefined) element.textContent = value;
++  return element;
++}
++function action(text, fn) {
++  const b = node('button', text);
++  b.type = 'button';
++  b.onclick = () => Promise.resolve().then(fn).catch(report);
++  return b;
++}
++function report(error) { $('error').textContent = error.message; }
++async function request(path, method = 'GET', body, retry = true) {
++  const response = await fetch(new URL(path, api), { method, cache:'no-store',
++    headers: { ...(session && {Authorization:'Bearer ' + session.accessToken}), ...(body && {'Content-Type':'application/json'}) },
++    body: body && JSON.stringify(body) });
++  if (response.status === 401 && retry && session && path.startsWith('/v1/home/')) {
++    session = await request('/v1/auth/refresh','POST',{refreshToken:session.refreshToken},false);
++    return request(path,method,body,false);
++  }
++  if (!response.ok) throw Error((await response.json().catch(() => ({}))).message || 'Service indisponible.');
++  return response.status === 204 ? null : response.json();
++}
++async function reload() {
++  if (session) {
++    const rows = [];
++    let next;
++    do {
++      const page = await request('/v1/home/properties' + (next ? '?after=' + next : ''));
++      rows.push(...page.items); next = page.next;
++    } while (next);
++    homes = rows;
++  } else homes = JSON.parse(localStorage.getItem(localKey) || '[]');
++  render();
++}
++async function save(item, remove = false) {
++  if (session) {
++    const {id, ...payload} = item;
++    await request('/v1/home/properties/' + id + (remove ? '?version=' + item.version : ''), remove?'DELETE':'PUT',remove?undefined:payload);
++  } else {
++    await navigator.locks.request(localKey, () => {
++      const rows = JSON.parse(localStorage.getItem(localKey) || '[]');
++      const current = rows.find(row => row.id === item.id);
++      if ((current?.version || 0) !== item.version) throw Error('Ce logement a changé. Rechargez la page.');
++      const rest = rows.filter(row => row.id !== item.id);
++      if (!remove) rest.push({...item, version:item.version+1});
++      localStorage.setItem(localKey,JSON.stringify(rest));
++    });
++  }
++  selected = item.id;
++  await reload();
++}
++function render() {
++  const h = homes.find(row => row.id === selected) || homes[0];
++  const list = $('list'), pane = $('detail');
++  list.replaceChildren(); pane.replaceChildren();
++  $('mode').textContent = session ? 'Compte PepsGoal' : 'Sur cet appareil';
++  $('account').textContent = session ? 'Déconnexion' : 'Connexion PepsGoal';
++  homes.slice().sort((a,b)=>a.name.localeCompare(b.name,'fr')).forEach(row => {
++    const b = action(row.name,()=>{selected=row.id; render();});
++    if (row === h) b.setAttribute('aria-current','true');
++    list.append(b);
++  });
++  if (!h) { pane.append(node('h2','Aucun logement enregistré'),node('p','Ajoutez votre premier logement pour planifier votre départ.')); return; }
++  pane.append(node('h2',h.name));
++  const card=node('article');
++  const end=h.contractEnd ? new Intl.DateTimeFormat('fr',{dateStyle:'long',timeZone:'UTC'}).format(new Date(h.contractEnd+'T00:00:00Z')) : 'À définir';
++  card.append(node('h3','Fin de contrat'),node('p',end),action('Modifier',()=>propertyForm(h)),
++    action('Supprimer',async()=>{if(confirm('Supprimer ce logement et ses rendez-vous ?')) await save(h,true);}));
++  pane.append(card,node('h2','États des lieux de sortie'),node('p','Horaires du logement · '+h.zone));
++  if (!h.inspections.length) pane.append(node('p','Aucun rendez-vous prévu.'));
++  for (const v of [...h.inspections].sort((a,b)=>a.at.localeCompare(b.at))) {
++    const entry=node('article');
++    entry.append(node('h3',new Intl.DateTimeFormat('fr',{dateStyle:'full',timeStyle:'short',timeZone:h.zone}).format(new Date(v.at))),
++      node('p',v.note),action('Modifier',()=>visitForm(h,v)),action('Supprimer',async()=>{
++        if(confirm('Supprimer ce rendez-vous ?')) await save({...h,inspections:h.inspections.filter(i=>i.id!==v.id)});
++      })); pane.append(entry);
++  }
++  pane.append(action('Planifier un rendez-vous',()=>visitForm(h)));
++}
++function field(name,title,type,value='',required=false) {
++  const label=node('label',title), input=node(type==='textarea'?'textarea':'input');
++  if(type!=='textarea') input.type=type;
++  input.name=name; input.value=value; input.required=required; label.append(input); return label;
++}
++function form(title,fields,onSubmit,button='Enregistrer') {
++  $('error').textContent=''; $('title').textContent=title; $('fields').replaceChildren(...fields);
++  $('form').querySelector('[type=submit]').textContent=button; editing=onSubmit; $('editor').showModal();
++}
++function propertyForm(h={id:crypto.randomUUID(),zone:'Europe/Paris',name:'',version:0,inspections:[]}) {
++  form(h.version?'Modifier le logement':'Nouveau logement',[
++    field('name','Nom du logement','text',h.name,true),field('end','Fin de contrat','date',h.contractEnd||''),
++    field('zone','Fuseau horaire','text',h.zone,true)],async d=>{
++      const name=d.get('name').trim(), zone=d.get('zone').trim();
++      if (!name || name.length>100) throw Error('Saisissez un nom de 1 à 100 caractères.');
++      new Intl.DateTimeFormat('fr',{timeZone:zone});
++      await save({...h,name,zone,contractEnd:d.get('end')||null});
++  });
++}
++function localMinute(at,zone) {
++  const fields = Object.fromEntries(new Intl.DateTimeFormat('sv-SE',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:zone}).formatToParts(at).map(p=>[p.type,p.value]));
++  return fields.year+'-'+fields.month+'-'+fields.day+'T'+fields.hour+':'+fields.minute;
++}
++function toInstant(value,zone) {
++  const ms=Date.parse(value+'Z');
++  const offsets=new Set([-86400000,0,86400000].map(delta=>Date.parse(localMinute(ms+delta,zone)+'Z')-(ms+delta)));
++  const matches=[...offsets].map(offset=>ms-offset).filter(t=>localMinute(t,zone)===value);
++  if (!matches.length) throw Error('Cette heure n’existe pas dans le fuseau du logement.');
++  return new Date(Math.min(...matches)).toISOString();
++}
++function visitForm(h,v) {
++  form('État des lieux de sortie',[field('time','Date et heure · '+h.zone,'datetime-local',v?localMinute(new Date(v.at),h.zone):'',true),
++    field('note','Notes du rendez-vous','textarea',v?.note)],async d=>{
++      const note=d.get('note').trim(); if(note.length>1000) throw Error('Limitez les notes à 1 000 caractères.');
++      await save({...h,inspections:[...h.inspections.filter(i=>i.id!==v?.id),{id:v?.id||crypto.randomUUID(),at:toInstant(d.get('time'),h.zone),note}]});
++  });
++}
++$('add').onclick=()=>propertyForm();
++$('cancel').onclick=()=>$('editor').close();
++$('account').onclick=async()=>{
++  if (!session) return form('Compte PepsGoal',[field('username','Identifiant','text','',true),field('password','Mot de passe','password','',true)],async d=>{
++    session=await request('/v1/auth/login','POST',Object.fromEntries(d));
++    try { await reload(); } catch(error) {
++      await request('/v1/auth/logout','POST',{refreshToken:session.refreshToken}).catch(()=>{});
++      session=null; throw error;
++    }
++  },'Se connecter');
++  try { await request('/v1/auth/logout','POST',{refreshToken:session.refreshToken}); session=null; selected=null; await reload(); } catch(e){report(e);}
++};
++$('form').onsubmit=async e=>{
++  e.preventDefault(); const b=e.submitter; b.disabled=true;
++  try { await editing(new FormData(e.target)); $('editor').close(); $('error').textContent=''; }
++  catch(error){let message=$('formError'); if(!message){message=node('p');message.id='formError';message.setAttribute('role','alert');$('fields').append(message);}message.textContent=error.message;}
++  finally { b.disabled=false; }
++};
++$('editor').onclose=()=>{$('fields').replaceChildren(); editing=null;};
++window.addEventListener('storage',()=>{if(!session) reload().catch(report);});
++reload().catch(report);
+diff --git a/apps/web/src/home/icon.svg b/apps/web/src/home/icon.svg
+new file mode 100644
+index 0000000..6570c4f
+--- /dev/null
++++ b/apps/web/src/home/icon.svg
+@@ -0,0 +1 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108"><defs><linearGradient id="t" x2="80%" y2="100%"><stop stop-color="#52E6CD"/><stop offset=".5" stop-color="#13ADAA"/><stop offset="1" stop-color="#09647F"/></linearGradient></defs><path d="M54 2 C94 2 106 14 106 54 S94 106 54 106 S2 94 2 54 S14 2 54 2Z" fill="url(#t)"/><g transform="translate(0 2)" fill="#197E87"><path d="M27,50 Q25,48 28,45 L49,28 Q54,24 59,28 L80,45 Q83,48 80,51 L78,53 Q76,55 73,53 L55,39 Q54,38 53,39 L35,53 Q32,55 30,53 Z"/><path d="M34,57 L54,42 L74,57 L74,73 Q74,79 68,79 L60,79 L60,65 Q60,59 54,59 Q48,59 48,65 L48,79 L40,79 Q34,79 34,73 Z"/></g><path fill="white" d="M27,50 Q25,48 28,45 L49,28 Q54,24 59,28 L80,45 Q83,48 80,51 L78,53 Q76,55 73,53 L55,39 Q54,38 53,39 L35,53 Q32,55 30,53 Z"/><path fill="#DEFDF5" d="M34,57 L54,42 L74,57 L74,73 Q74,79 68,79 L60,79 L60,65 Q60,59 54,59 Q48,59 48,65 L48,79 L40,79 Q34,79 34,73 Z"/></svg>
+\ No newline at end of file
+diff --git a/apps/web/src/home/index.html b/apps/web/src/home/index.html
+new file mode 100644
+index 0000000..c6e6c14
+--- /dev/null
++++ b/apps/web/src/home/index.html
+@@ -0,0 +1,8 @@
++<!doctype html>
++<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#006b65"><title>Mes logements · PepsHome</title><link rel="icon" href="icon.svg"><link rel="stylesheet" href="home.css"></head>
++<body><header><img src="icon.svg" width="44" height="44" alt=""><b>PepsHome</b><button id="account">Connexion PepsGoal</button></header>
++<main><aside><h1>Mes logements</h1><p id="mode">Sur cet appareil</p><nav aria-label="Logements" id="list"></nav><button id="add">Ajouter un logement</button></aside>
++<section id="detail" aria-live="polite"></section></main>
++<p role="alert" id="error"></p>
++<dialog id="editor"><form id="form"><h2 id="title"></h2><div id="fields"></div><footer><button type="button" id="cancel">Annuler</button><button type="submit">Enregistrer</button></footer></form></dialog>
++<script type="module" src="home.js"></script></body></html>
+diff --git a/packages/shared/src/home.ts b/packages/shared/src/home.ts
+new file mode 100644
+index 0000000..f5e2642
+--- /dev/null
++++ b/packages/shared/src/home.ts
+@@ -0,0 +1,17 @@
++import { z } from 'zod';
++
++export const HomeInspection = z.object({
++  id: z.string().uuid(),
++  at: z.string().datetime(),
++  note: z.string().trim().max(1000),
++}).strict();
++
++export const HomeProperty = z.object({
++  name: z.string().trim().min(1).max(100),
++  zone: z.string().max(80).refine(zone => {
++    try { new Intl.DateTimeFormat('fr', { timeZone: zone }); return true; } catch { return false; }
++  }),
++  contractEnd: z.string().date().nullable(),
++  inspections: z.array(HomeInspection).max(250).refine(items =>
++    new Set(items.map(item => item.id)).size === items.length, 'Rendez-vous en double.'),
++}).strict();
+diff --git a/packages/shared/src/index.ts b/packages/shared/src/index.ts
+index 0c258c8..d376bcd 100644
+--- a/packages/shared/src/index.ts
++++ b/packages/shared/src/index.ts
+@@ -4,3 +4,4 @@ export * from './sync.js';
+ export * from './streak.js';
+ export * from './e2e.js';
+ export * from './content.js';
++export * from './home.js';
+-- 
+2.56.1
+
