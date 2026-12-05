@@ -65,12 +65,16 @@ class HomeActivity : ComponentActivity() {
                     isAppearanceLightNavigationBars = false
                 }
             }
-            AtelierTheme(scheme) {
+            var comfort by remember { mutableStateOf(prefs.getBoolean("comfort",false)) }
+            val density=androidx.compose.ui.platform.LocalDensity.current
+            CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(density.density, density.fontScale * if(comfort) 1.18f else 1f)) {
+            AtelierTheme(if(comfort) scheme.copy(outline=scheme.onSurface) else scheme) {
                 Workspace(dao,intent.getStringExtra("home")) {
+                    AtelierCheck("Lecture confort",comfort){comfort=it;prefs.edit().putBoolean("comfort",it).apply()}
                     Preferences(theme,{theme=it;prefs.edit().putString("theme",it).apply()},
                         accent,{accent=it;prefs.edit().putString("accent",it).apply()})
                 }
-            }
+            } }
         }
     }
 }
@@ -130,7 +134,10 @@ private fun Workspace(local: HomeDao, initialId: String?, preferences:@Composabl
 private fun HomeScreen(dao: HomeStore, initialId: String?, preferences:@Composable ()->Unit, onAccount: () -> Unit) {
     val homes by remember(dao){dao.homes()}.collectAsState(emptyList())
     val visits by remember(dao){dao.inspections()}.collectAsState(emptyList())
-    var selected by rememberSaveable { mutableStateOf(initialId) }
+    val housingPrefs = LocalContext.current.getSharedPreferences("housing-selection", 0)
+    val selectionKey = when(dao){is AccountStore->dao.accountId; is SharedHousing->dao.account.accountId+"/"+dao.share; else->"local"}
+    var selected by rememberSaveable(selectionKey) { mutableStateOf(initialId ?: housingPrefs.getString(selectionKey,null)) }
+    LaunchedEffect(selectionKey,selected){selected?.let{housingPrefs.edit().putString(selectionKey,it).apply()}}
     var showArchived by rememberSaveable { mutableStateOf(false) }
     val visible = homes.filter { showArchived || !it.archived || dao is SharedHousing }
     val home = visible.find { it.id == selected } ?: visible.firstOrNull()
@@ -156,7 +163,9 @@ private fun HomeScreen(dao: HomeStore, initialId: String?, preferences:@Composab
     BackHandler(enabled=settings || area!="Accueil"){ if(settings) settings=false else area="Accueil" }
     BoxWithConstraints(Modifier.fillMaxSize()) {
     val wide=maxWidth>=760.dp
-    val change:(String)->Unit={area=it;settings=false}
+    var focus by remember(dao){mutableStateOf<Entry?>(null)}
+    val sections=remember{catalog(context)}
+    val change:(String)->Unit={focus=null;area=it;settings=false}
     Scaffold(bottomBar={if(!wide) AtelierNavigation(area.takeUnless { settings },false,change)}) { inset ->
         Row(Modifier.fillMaxSize().padding(inset)){
         if(wide) AtelierNavigation(area.takeUnless { settings },true,change)
@@ -169,7 +178,11 @@ private fun HomeScreen(dao: HomeStore, initialId: String?, preferences:@Composab
                 }
                 AtelierLink(onClick={settings=!settings}){Text(if(settings) "Fermer" else "Paramètres")}
             }
-            if(settings){ preferences();if(dao is AccountStore) AccountSettings(dao);return@Column }
+            if(settings){
+                HousingSettings(homes,home,{h->showArchived=h.archived;selected=h.id;focus=null},if(dao is SharedHousing)null else {{dialog="add"}})
+                if(dao is SharedHousing)AtelierOutline(onClick=onAccount){Text("Revenir à mes logements")}
+                if(dao is HomeDao)BackupTools(dao,home,homes){h->selected=h.id;showArchived=h.archived}
+                preferences();if(dao is AccountStore) AccountSettings(dao);return@Column }
             AtelierCover(area, home?.name)
             if (area=="Accueil" && BuildConfig.HOME_API.isNotEmpty()) {
                 AtelierLink(onClick = onAccount) { Text(if(dao is SharedHousing) "Revenir à mes logements" else if (dao is AccountStore) "Déconnexion" else "Connexion PepsGoal") }
@@ -187,12 +200,18 @@ private fun HomeScreen(dao: HomeStore, initialId: String?, preferences:@Composab
                     AtelierButton(onClick = { menu = true }) { Text(home.name + " ▾") }
                     AtelierMenu(expanded = menu, onDismissRequest = { menu = false }) {
                         visible.forEach { item -> AtelierOption(text = { Text(item.name + if(item.archived) " · Archivé" else "") },
-                            onClick = { selected = item.id; menu = false }) }
+                            onClick = { selected = item.id; focus=null; menu = false }) }
                     }
                 }
                 if(area!="Accueil"){
-                    key(home.id,area){RecordsUi(dao,home,area)}
+                    key(home.id,area){RecordsUi(dao,home,area,focus)}
                     return@Column
+                }
+                HomeDesk(dao,home,visible,visits){target->
+                    selected=target.home.id
+                    if(target.visit!=null && !readOnly){visitId=target.visit.id;dialog="visit"}
+                    else if(target.entry==null){if(!readOnly)dialog="edit"}
+                    else {focus=target.entry;area=sections.first{it.key==target.entry.kind}.area}
                 }
                 AtelierShortcuts(change)
                 AtelierPanel(modifier = Modifier.fillMaxWidth()) {
@@ -218,7 +237,7 @@ private fun HomeScreen(dao: HomeStore, initialId: String?, preferences:@Composab
                 }
                 if(!readOnly) AtelierButton(onClick = { visitId = ""; dialog = "visit" }) { Text("Planifier un rendez-vous") }
                 if(dao is AccountStore) HouseholdControls(dao,home)
-                key(home.id){RecordsUi(dao,home,"Accueil")}
+                key(home.id){RecordsUi(dao,home,"Accueil",focus)}
             }
         }
     }

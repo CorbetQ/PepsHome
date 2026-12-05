@@ -62,6 +62,14 @@ interface HomeDao : HomeStore {
     @Query("SELECT * FROM homes ORDER BY name COLLATE NOCASE, id") override fun homes(): Flow<List<Home>>
     @Query("SELECT * FROM inspections ORDER BY at, id") override fun inspections(): Flow<List<Inspection>>
     @Query("SELECT * FROM inspections WHERE id = :id") suspend fun inspection(id: String): Inspection?
+    @Insert suspend fun insertNewHome(home:Home)
+    @Insert suspend fun insertVisits(items:List<Inspection>)
+    @Transaction suspend fun restoreNew(data:ImportedHome) {
+        insertNewHome(data.home)
+        insertVisits(data.visits)
+        putBook(Book(data.home.id,0,pack(data.rows)))
+        data.files.forEach { putFile(it) }
+    }
     @Upsert override suspend fun save(home: Home)
     @Upsert override suspend fun save(inspection: Inspection)
     @Delete override suspend fun remove(home: Home)

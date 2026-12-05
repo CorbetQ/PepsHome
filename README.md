@@ -4,7 +4,21 @@
 
 PepsHome réunit les dossiers des logements qu’on occupe, qu’on prépare ou qu’on quitte. Chaque logement conserve son inventaire, ses compteurs, ses documents et son planning. Le mode **Sur cet appareil** fonctionne dès le premier lancement.
 
-**[Installer PepsHome 0.4.0 pour Android](https://raw.githubusercontent.com/CorbetQ/PepsHome/v0.4.0/downloads/v0.4.0/PepsHome-0.4.0-debug.apk)** · [Empreintes et variante de distribution](downloads/v0.4.0)
+**[Installer PepsHome 0.5.0 pour Android](https://raw.githubusercontent.com/CorbetQ/PepsHome/v0.5.0/downloads/v0.5.0/PepsHome-0.5.0-debug.apk)** · [Empreintes et variante de distribution](downloads/v0.5.0)
+
+Dans **Paramètres → Logement actif**, créez le logement d’arrivée ou revenez au logement de départ. Le dernier choix est mémorisé sur cet appareil.
+
+## Nouveautés de la version 0.5
+
+| Parcours | Fonctions |
+| --- | --- |
+| Organiser sa journée | Calendrier par semaine ou par mois, prochaine action à ouvrir, création depuis une fiche et recherche dans plusieurs logements. |
+| Préparer un déménagement | Comparaison des logements, suivi des frais prévus, engagés et payés avec dépôt récupérable à part, étiquettes QR privées pour les cartons, suivi de la remise des clés. |
+| Faire l’état des lieux | Dans **Plus → Documents**, joignez les photos JPEG ou PNG. Dans **Comparatifs photo**, associez l’entrée et la sortie au même point de la pièce, notez les réserves et exportez le PDF. |
+| Retrouver les preuves | Carnet par pièce accessible depuis le plan, historique par équipement, vérification des preuves d’achat, photos et numéros de série manquants. |
+| Entretenir le logement | Attribution de tâches, enregistrement de leur réalisation et modèles saisonniers adaptés aux équipements. |
+| Comprendre l’énergie | Lecture locale d’une photo de compteur avec validation manuelle, décomposition de l’écart entre deux factures et suivi après dépassement du seuil de consommation. |
+| Préparer et conserver un dossier | Sélection des pièces d’un dossier d’intervention à exporter en ZIP, restauration locale d’un logement avec aperçu des doublons et mode Lecture confort dans les paramètres. |
 
 La version 0.3 adopte une couverture illustrée, des onglets colorés par rubrique et des accès directs aux compteurs, aux équipements et à l’entretien. Les libellés, les pictogrammes et l’état sélectionné accompagnent chaque couleur.
 

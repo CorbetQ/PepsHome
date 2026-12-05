@@ -17,8 +17,8 @@ android {
         minSdk = 26
         targetSdk = 35
         buildConfigField("String", "HOME_API", "\"$homeApi\"")
-        versionCode = 4
-        versionName = "0.4.0"
+        versionCode = 5
+        versionName = "0.5.0"
     }
     sourceSets["main"].assets.srcDir("../web/catalog")
     buildTypes { debug { applicationIdSuffix = ".debug"; manifestPlaceholders["appAuthRedirectScheme"]="fr.pepshome.app.debug" } }
@@ -34,6 +34,7 @@ dependencies {
     implementation(platform("androidx.compose:compose-bom:2025.06.01"))
     implementation("androidx.compose.material3:material3")
     implementation("androidx.activity:activity-compose:1.10.1")
+    implementation("com.google.zxing:core:3.5.3")
     implementation("net.openid:appauth:0.11.1")
     implementation("com.google.mlkit:text-recognition:16.0.1")
     implementation("androidx.room:room-runtime:2.7.2")

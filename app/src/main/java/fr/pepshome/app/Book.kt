@@ -40,6 +40,9 @@ fun validateEntries(rows:List<Entry>,sections:List<Section>) {
     val ids=rows.associateBy { it.id }
     for(row in rows) {
         val section=sections.first {it.key==row.kind}
+        require(row.data.keys.all { key -> section.fields.any {it.key==key} }) {"Champ inconnu."}
+        if(row.kind=="handover" && row.value("status")=="Terminée") require(handoverGaps(row).isEmpty() && ids[row.value("reading")]?.value("move")=="Sortie") {"Complétez les clés, badges, réserves et un relevé de sortie."}
+        if(row.kind=="bill" && row.value("start").isNotBlank() && row.value("end").isNotBlank()) require(row.value("start")<=row.value("end")) {"Période de facture inversée."}
         for(f in section.fields) {
             val v=row.value(f.key)
             if(v.isBlank()){require(!f.required) {"Renseignez « "+f.label+" »."}; continue}
@@ -72,11 +75,11 @@ fun validateEntries(rows:List<Entry>,sections:List<Section>) {
         }
     }
 }
-fun complete(rows:List<Entry>,task:Entry,today:LocalDate):List<Entry> {
+fun complete(rows:List<Entry>,task:Entry,today:LocalDate,actor:String=""):List<Entry> {
     val due=task.value("day")
     if(rows.any {it.kind=="completion" && it.value("task")==task.id && it.value("day")==due}) return rows
     val date=LocalDate.parse(due)
     val next=when(task.value("cadence")) {"Chaque semaine"->date.plusWeeks(1);"Chaque mois"->date.plusMonths(1);"Chaque année"->date.plusYears(1);else->null}
-    val done=Entry("completion",data=mapOf("name" to task.name,"task" to task.id,"day" to due,"done" to today.toString()))
+    val done=Entry("completion",data=mapOf("name" to task.name,"task" to task.id,"day" to due,"done" to today.toString()) + if(actor.isBlank()) emptyMap() else mapOf("actor" to actor))
     return rows.map {if(it.id==task.id && next!=null) it.copy(data=(it.data-"postponed")+("day" to next.toString())) else it}+done
 }

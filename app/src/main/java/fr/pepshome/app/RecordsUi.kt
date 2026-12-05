@@ -2,6 +2,8 @@ package fr.pepshome.app
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -26,7 +28,7 @@ private fun csv(value:String):String {
     return "\""+safe.replace("\"","\"\"")+"\""
 }
 @Composable
-fun RecordsUi(dao:HomeStore,home:Home,area:String) {
+fun RecordsUi(dao:HomeStore,home:Home,area:String,initial:Entry?=null) {
     val readonly=dao is SharedHousing && dao.role=="reader"
     val context=LocalContext.current
     val definitions=remember {catalog(context)}
@@ -38,6 +40,8 @@ fun RecordsUi(dao:HomeStore,home:Home,area:String) {
     var problem by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var active by rememberSaveable(area,home.id){mutableStateOf(when(area) { "Énergie" -> "meter"; "Inventaire" -> "asset"; "Entretien" -> "task"; else -> sections.first().key })}
+    var pinned by remember(home.id,initial){mutableStateOf(initial?.id)}
+    LaunchedEffect(initial){if(initial!=null)active=initial.kind}
     val section=sections.firstOrNull {it.key==active}?:sections.first()
     var editing by remember { mutableStateOf<Entry?>(null) }
     var baseline by remember {mutableIntStateOf(0)}
@@ -57,7 +61,7 @@ fun RecordsUi(dao:HomeStore,home:Home,area:String) {
     fun open(item:Entry){baseline=book?.version?:0; editing=item;problem=""}
     val today=LocalDate.now(ZoneId.of(home.zone))
     val entries=rows.filter{it.kind==section.key}
-    val visible=entries.filter{e->e.data.values.any {it.contains(query,true)}}.sortedBy {it.name.lowercase()}
+    val visible=entries.filter{pinned==null||it.id==pinned}.filter{e->e.data.values.any {it.contains(query,true)}}.sortedBy {it.name.lowercase()}
     val output=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")){uri->
         if(uri!=null) runCatching {context.contentResolver.openOutputStream(uri)!!.bufferedWriter(Charsets.UTF_8).use { writer->
             writer.write("\uFEFF"+section.fields.joinToString(";"){csv(it.label)}+"\r\n")
@@ -75,13 +79,24 @@ fun RecordsUi(dao:HomeStore,home:Home,area:String) {
             if(amount!=null)Text("Facturation confirmée du mois · "+amount.toPlainString()+" €")
         }}
     }
+    if(pinned!=null)AtelierLink(onClick={pinned=null}){Text("Afficher toute la rubrique")}
     var menu by remember{mutableStateOf(false)}
     Box { AtelierOutline(onClick={menu=true}){ Text(section.label+" ▾") }
         AtelierMenu(expanded=menu,onDismissRequest={menu=false}){sections.forEach {s->
-            AtelierOption(text={Text(s.label)},onClick={active=s.key;menu=false}) }} }
+            AtelierOption(text={Text(s.label)},onClick={active=s.key;pinned=null;menu=false}) }} }
     if(dao is AccountStore) AtelierLink(onClick={scope.launch{try{refresh();problem=""}catch(e:Exception){problem=e.localizedMessage.orEmpty()}}}){Text("Actualiser le dossier")}
     if(!readonly && section.key!="completion" && (section.key!="profile" || entries.isEmpty())) AtelierButton(enabled=!busy && (dao !is AccountStore || book!=null),onClick={
         open(Entry(section.key,data=emptyMap())) }){Text("Ajouter · "+section.singular)}
+    if(area=="Plus") InterventionPack(dao,home,rows,definitions)
+    if(section.key=="moveCost")movingBudget(rows).forEach{Text(it)}
+    if(section.key=="box")ScanBox(home,rows){pinned=it.id;query=""}
+    if(section.key=="asset"){
+        var uncovered by remember { mutableStateOf(false) }
+        AtelierCheck("Équipements à couverture incomplète",uncovered){uncovered=it}
+        if(uncovered)rows.filter{it.kind=="asset" && gaps(it).isNotEmpty()}.forEach{r->
+            if(!readonly)AtelierLink(onClick={open(r)}){Text(r.name+" · "+gaps(r).values.joinToString())}else Text(r.name+" · "+gaps(r).values.joinToString())
+        }
+    }
     if(area=="Plus" && dao is AccountStore)Connections(dao,home)
     if(!readonly && section.key=="reading") ImportReadings(rows,book?.version?:0,definitions,::write)
     if(entries.isNotEmpty()){
@@ -96,6 +111,37 @@ fun RecordsUi(dao:HomeStore,home:Home,area:String) {
             section.fields.filter {it.key!="name" && r.value(it.key).isNotEmpty()}.forEach { f->
                 val value=r.value(f.key)
                 Text(f.label+" · "+if(f.type.startsWith("ref:")) rows.find{it.id==value}?.name.orEmpty() else value)
+            }
+            if(r.kind=="room"){
+                val linked=linkedRows(rows,r)
+                Text("Carnet de la pièce",style=MaterialTheme.typography.titleMedium)
+                linked.forEach{item->AtelierLink(onClick={open(item)}){Text(definitions.first{it.key==item.kind}.singular+" · "+item.name)}}
+                if(!readonly)AtelierLink(onClick={open(Entry("asset",data=mapOf("room" to r.id)))}){Text("Ajouter un équipement ici")}
+            }
+            if(r.kind=="asset"){
+                val repairs=rows.filter{it.kind=="repair" && it.value("asset")==r.id}.sortedBy{it.value("day")}
+                Text("Historique de l’équipement",style=MaterialTheme.typography.titleMedium)
+                if(r.value("purchase").isNotBlank())Text(r.value("purchase")+" · Achat · "+r.value("amount")+" €")
+                repairs.forEach{Text(it.value("day")+" · "+it.name+" · "+it.value("status")+" · "+it.value("cost")+" €")}
+                Text("Frais de réparation renseignés · "+repairs.sumOf{it.value("cost").toBigDecimalOrNull()?:java.math.BigDecimal.ZERO}+" €")
+                if(!readonly){
+                    AtelierLink(onClick={open(Entry("repair",data=mapOf("asset" to r.id,"day" to today.toString())))}){Text("Ajouter une réparation")}
+                    seasonalModels(r).forEach{model->AtelierLink(onClick={open(Entry("task",data=mapOf("name" to model,"asset" to r.id,"day" to today.toString(),"cadence" to "Chaque année","type" to "Entretien courant","notes" to "Adapter à la notice du fabricant.")))}){Text(model)}}
+                }
+            }
+            if(r.kind=="bill")billAnalysis(r,rows).forEach{Text(it)}
+            if(r.kind=="condition")ConditionPhotos(dao,home,r,rows)
+            if(r.kind=="handover")AtelierNotice(if(handoverGaps(r).isEmpty())"Informations de remise renseignées." else "À compléter · "+handoverGaps(r).values.joinToString())
+            if(r.kind=="box")BoxLabel(home,r,rows)
+            if(r.kind=="meter"&&!readonly){
+                val now=java.time.LocalTime.now(ZoneId.of(home.zone)).withSecond(0).withNano(0)
+                AtelierLink(onClick={open(Entry("reading",data=mapOf("meter" to r.id,"day" to today.toString(),"time" to now.toString())))}){Text("Saisir un relevé de ce compteur")}
+                val last=intervals(rows,r.id).filter{it.end>it.start}.lastOrNull()
+                val limit=r.value("alertRate").toDoubleOrNull()
+                if(last!=null && limit!=null && last.value.toDouble()/java.time.temporal.ChronoUnit.DAYS.between(last.start,last.end)>limit)
+                    AtelierLink(onClick={open(Entry("task",data=mapOf("name" to ("Contrôler "+r.name),"meter" to r.id,"day" to today.plusDays(1).toString(),"cadence" to "Une fois","type" to "Entretien courant")))}){Text("Programmer un relevé de contrôle")}
+                if(limit!=null && last!=null && rows.any{it.kind=="task" && it.value("meter")==r.id && it.value("day")<=last.end.toString()})
+                    Text(if(last.value.toDouble()/java.time.temporal.ChronoUnit.DAYS.between(last.start,last.end)>limit)"Contrôle · seuil toujours dépassé" else "Contrôle · retour sous le seuil")
             }
             if(r.kind=="asset" && r.value("warranty").isNotEmpty() && r.value("warranty")<today.toString()) Text("Garantie expirée")
             if(r.kind=="supply" && r.value("stock").toLong()<=r.value("threshold").toLong()) Text("À réapprovisionner")
@@ -112,23 +158,27 @@ fun RecordsUi(dao:HomeStore,home:Home,area:String) {
             if(r.kind=="document") key(r.id){DocumentFile(dao,home,r,!readonly){notes->open(r.copy(data=r.data+("notes" to notes)))}}
             if(r.kind=="layout"){
                 val objects=rows.filter{it.kind=="furniture" && it.value("layout")==r.id}
-                FloorPlan(r,objects);planWarnings(r,objects).forEach{Text("Collision indicative · "+it)}
+                FloorPlan(r,objects){obj->rows.find{it.kind=="room" && it.id==obj.value("room")}?.let{open(it)}}
+                objects.mapNotNull{o->rows.find{it.kind=="room" && it.id==o.value("room")}}.distinctBy{it.id}.forEach{room->AtelierLink(onClick={open(room)}){Text("Carnet · "+room.name)}}
+                planWarnings(r,objects).forEach{Text("Collision indicative · "+it)}
                 if(!readonly)AtelierLink(onClick={
                     val copy=r.copy(id=UUID.randomUUID().toString(),data=r.data+("name" to (r.name+" · variante")))
                     write(rows+copy+objects.map{it.copy(id=UUID.randomUUID().toString(),data=it.data+("layout" to copy.id))},book?.version?:0)
                 }){Text("Dupliquer la variante")}
             }
             if(r.kind=="task") {
+                val actor=when(dao){is AccountStore->dao.accountId;is SharedHousing->dao.account.accountId;else->"Sur cet appareil"}
+                if(!readonly)AtelierLink(onClick={write(rows.map{if(it.id==r.id)it.copy(data=it.data+("assignee" to actor))else it},book?.version?:0)}){Text("Prendre en charge")}
                 if(dao is AccountStore)GoalLink(dao,home,r)
                 val done=rows.any{it.kind=="completion" && it.value("task")==r.id && it.value("day")==r.value("day")}
-                if(done) Text("Tâche validée") else if(!readonly) AtelierLink(enabled=!busy,onClick={write(complete(rows,r,today),book?.version?:0)}){Text("Valider la réalisation")}
+                if(done) Text("Tâche validée") else if(!readonly) AtelierLink(enabled=!busy,onClick={write(complete(rows,r,today,actor),book?.version?:0)}){Text("Valider la réalisation")}
             }
             if(!readonly) Row { if(r.kind!="completion") AtelierLink(onClick={open(r)}){Text("Modifier")}
                 AtelierDanger(onClick={removing=r;baseline=book?.version?:0}){Text("Supprimer")} }
         }}
     }
     val current=editing
-    if(current!=null) key(current.id){RecordEditor(section,current,rows,busy,problem,{problem="";editing=null}){replacement->
+    if(current!=null) key(current.id){RecordEditor(definitions.first{it.key==current.kind},current,rows,busy,problem,readonly,::open,{problem="";editing=null}){replacement->
         write(rows.filterNot{it.id==replacement.id}+replacement,baseline)
     }}
     if(removing!=null) AtelierDialog(onDismissRequest={removing=null},title={Text("Supprimer cette fiche ?")},
@@ -138,11 +188,19 @@ fun RecordsUi(dao:HomeStore,home:Home,area:String) {
 }
 
 @Composable
-private fun RecordEditor(section:Section,item:Entry,rows:List<Entry>,busy:Boolean,problem:String,close:()->Unit,save:(Entry)->Unit){
+private fun RecordEditor(section:Section,item:Entry,rows:List<Entry>,busy:Boolean,problem:String,readonly:Boolean,openLinked:(Entry)->Unit,close:()->Unit,save:(Entry)->Unit){
     val values=remember{mutableStateMapOf<String,String>().apply{putAll(item.data)}}
     AtelierDialog(onDismissRequest={if(!busy) close()},title={Text(section.singular)},text={
         Column(Modifier,verticalArrangement=Arrangement.spacedBy(8.dp)){
-            section.fields.forEach{f->key(f.key){
+            if(readonly) section.fields.filter{item.value(it.key).isNotEmpty()}.forEach{f->Text(f.label+" · "+(rows.find{it.id==item.value(f.key)}?.name?:item.value(f.key)))}
+            if(section.key=="room")linkedRows(rows,item).forEach{entry->AtelierLink(onClick={openLinked(entry)}){Text(entry.name)}}
+            if(!readonly && section.key=="reading"){
+                val meter=rows.find{it.id==values["meter"]}
+                val prior=rows.filter{it.kind=="reading" && it.value("meter")==meter?.id}.maxByOrNull{it.name}
+                Text("Dernier index · "+(prior?.value("value")?:"Aucun")+" · "+meter?.value("unit").orEmpty())
+                MeterPhoto{values["value"]=it}
+            }
+            if(!readonly)section.fields.forEach{f->key(f.key){
                 val label=f.label+if(f.required) " (requis)" else ""
                 val v=values[f.key].orEmpty()
                 when {
@@ -164,15 +222,19 @@ private fun RecordEditor(section:Section,item:Entry,rows:List<Entry>,busy:Boolea
                 }
             }}
             if(problem.isNotBlank()) AtelierNotice(problem, error = true)
-        }},confirmButton={AtelierLink(enabled=!busy,onClick={save(item.copy(data=values.mapValues{it.value.trim()}.filterValues{it.isNotEmpty()}))}){Text("Enregistrer")}},
+        }},confirmButton={if(readonly)AtelierLink(onClick=close){Text("Fermer")}else AtelierLink(enabled=!busy,onClick={save(item.copy(data=values.mapValues{it.value.trim()}.filterValues{it.isNotEmpty()}))}){Text("Enregistrer")}},
         dismissButton={AtelierLink(enabled=!busy,onClick=close){Text("Annuler")}})
 }
 
 @Composable
-private fun FloorPlan(plan:Entry,objects:List<Entry>){
+private fun FloorPlan(plan:Entry,objects:List<Entry>,onRoom:(Entry)->Unit){
     val w=plan.value("width").toFloat();val h=plan.value("depth").toFloat()
     val ink=MaterialTheme.colorScheme.primary
-    Canvas(Modifier.fillMaxWidth().height(170.dp).semantics{contentDescription="Plan de "+w+" par "+h+" mètres, "+objects.size+" éléments"}){
+    Canvas(Modifier.fillMaxWidth().height(170.dp).pointerInput(plan,objects){detectTapGestures{pt->
+        val scale=minOf(size.width/w,size.height/h)
+        objects.lastOrNull{o->val rot=o.value("angle") in listOf("90°","270°");val x=o.value("x").toFloat();val y=o.value("y").toFloat()
+            o.value("room").isNotEmpty() && pt.x/scale in x..(x+o.value(if(rot)"depth" else "width").toFloat()) && pt.y/scale in y..(y+o.value(if(rot)"width" else "depth").toFloat())}?.let(onRoom)
+    }}.semantics{contentDescription="Plan de "+w+" par "+h+" mètres, "+objects.size+" éléments"}){
         val scale=minOf(size.width/w,size.height/h)
         drawRect(ink.copy(alpha=.12f),size=Size(w*scale,h*scale))
         objects.forEach { o->
