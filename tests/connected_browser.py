@@ -18,5 +18,9 @@ with sync_playwright() as pw:
   else:
    click('Inventaire');p.get_by_role('heading',name='Chaise hors ligne').wait_for()
    p.reload();click('Inventaire');p.get_by_role('heading',name='Lampe').wait_for()
+  click('Paramètres');p.get_by_role('link',name='Ouvrir mon tableau Peps Suite').click()
+  p.get_by_role('heading',name='Mon tableau Peps Suite').wait_for()
+  p.get_by_text('PepsHome · Disponible',exact=True).wait_for()
+  p.get_by_role('link',name='Ouvrir PepsHome').click()
   click('Déconnexion');p.get_by_text('Aucun logement enregistré').wait_for();ctx.close()
  print('Connexion HttpOnly, mutation hors ligne, reprise et lecture sur un second appareil : OK')
